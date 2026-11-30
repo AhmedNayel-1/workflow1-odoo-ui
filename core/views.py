@@ -92,6 +92,9 @@ def dashboard(request):
             Q(title__icontains=q)
             | Q(description__icontains=q)
             | Q(internal_number__icontains=q)
+            | Q(incoming_number__icontains=q)
+            | Q(outgoing_paper_number__icontains=q)
+            | Q(outgoing_auto_number__icontains=q)
             | Q(org_unit__name__icontains=q)
         ).distinct()
 
@@ -288,6 +291,9 @@ def archive_quick_search(request):
             Q(title__icontains=q)
             | Q(description__icontains=q)
             | Q(internal_number__icontains=q)
+            | Q(incoming_number__icontains=q)
+            | Q(outgoing_paper_number__icontains=q)
+            | Q(outgoing_auto_number__icontains=q)
             | Q(keywords__icontains=q)
             | Q(external_source__icontains=q)
             | Q(applicant_name__icontains=q)
@@ -521,6 +527,9 @@ def advanced_search(request):
     if q_text:
         qs = qs.filter(
             Q(internal_number__icontains=q_text)
+            | Q(incoming_number__icontains=q_text)
+            | Q(outgoing_paper_number__icontains=q_text)
+            | Q(outgoing_auto_number__icontains=q_text)
             | Q(title__icontains=q_text)
             | Q(description__icontains=q_text)
             | Q(keywords__icontains=q_text)
