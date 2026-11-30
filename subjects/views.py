@@ -40,6 +40,59 @@ from .guidance import build_subject_guidance
 from .services import OptimisticLockError, SubjectService
 
 
+def build_subject_cards(user, items):
+    """يجهّز عناصر الموضوعات (إحالة المستخدم، الإجراء، آخر إجراء…) ويجمعها بحسب الحالة؛ تستعملها قائمة الموضوعات ومهامي."""
+    items = list(items)
+    for item in items:
+        item.current_stage_label = SubjectService.get_current_stage_label(item)
+    # الاستلام ثم الإجراء: أي إحالة نشطة موجّهة للمستخدم على كل موضوع معروض
+    from django.db.models import Q as _Q
+    from workflow.models import ReferralRecipient as _RR
+    unit = getattr(user, "current_unit", None)
+    mine_q = _Q(target_user=user)
+    if unit is not None:
+        mine_q |= _Q(target_unit=unit, target_user__isnull=True)
+    recs = _RR.objects.filter(
+        mine_q, referral__subject__in=[i.id for i in items], is_active_step=True,
+        status__in=[_RR.RecipientStatus.PENDING, _RR.RecipientStatus.RECEIVED],
+    ).exclude(referral__purpose="FOR_INFO").select_related("referral")
+    rec_map = {}
+    for r in recs:
+        cur = rec_map.get(r.referral.subject_id)
+        rank = (r.target_user_id is not None, r.status == _RR.RecipientStatus.PENDING)
+        if cur is None or rank > (cur.target_user_id is not None, cur.status == _RR.RecipientStatus.PENDING):
+            rec_map[r.referral.subject_id] = r
+    info_map = set(_RR.objects.filter(
+        mine_q, referral__subject__in=[i.id for i in items], referral__purpose="FOR_INFO",
+        referral__is_withdrawn=False, status__in=[_RR.RecipientStatus.PENDING, _RR.RecipientStatus.RECEIVED],
+    ).values_list("referral__subject_id", flat=True))
+    from subjects import suspension as SU_
+    try:
+        SU_.send_due_reminders()
+    except Exception:
+        pass
+    groups = {}
+    for item in items:
+        r = rec_map.get(item.id)
+        item.rec_id = r.id if r else ""
+        item.rec_pending = bool(r and r.status == _RR.RecipientStatus.PENDING)
+        item.is_mine = bool(r)
+        item.info_pending = item.id in info_map
+        item.self_hold = (not r) and AA.owner_mode(user, item)
+        item.returned = AA.returned_info(item) if item.self_hold else None
+        item.ret_ack = bool(item.returned) and AA.returned_pending_ack(user, item) is None
+        item.can_chain = bool((not r) and (not item.self_hold) and AA.chain_mode(user, item)["contribute"])
+        item.sus_list = list(SU_.active_for(item))
+        item.sus_tag = " · ".join(x.required_item for x in item.sus_list)[:80]
+
+        item.can_manage_ref = bool(_manageable_recipients(user, item))
+        last = item.actions.order_by("-created_at", "-id").first()
+        item.last_action = last.label if last else ""
+        groups.setdefault(item.status, []).append(item)
+    status_labels = dict(Subject.Status.choices)
+    return [{"label": status_labels.get(k, k), "items": v, "status": k} for k, v in groups.items()]
+
+
 @never_cache
 @login_required
 def subject_list(request):
@@ -58,58 +111,10 @@ def subject_list(request):
     paginator = Paginator(visible_subjects, page_size(request))
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
-    for item in page_obj.object_list:
-        item.current_stage_label = SubjectService.get_current_stage_label(item)
-
     sectors = Sector.objects.filter(is_active=True)
     can_create = PermissionService.can_register_subject(request.user)
 
-    # الاستلام ثم الإجراء: أي إحالة نشطة موجّهة للمستخدم على كل موضوع معروض
-    from django.db.models import Q as _Q
-    from workflow.models import ReferralRecipient as _RR
-    unit = getattr(request.user, "current_unit", None)
-    mine_q = _Q(target_user=request.user)
-    if unit is not None:
-        mine_q |= _Q(target_unit=unit, target_user__isnull=True)
-    recs = _RR.objects.filter(
-        mine_q, referral__subject__in=[i.id for i in page_obj.object_list], is_active_step=True,
-        status__in=[_RR.RecipientStatus.PENDING, _RR.RecipientStatus.RECEIVED],
-    ).exclude(referral__purpose="FOR_INFO").select_related("referral")
-    rec_map = {}
-    for r in recs:
-        cur = rec_map.get(r.referral.subject_id)
-        rank = (r.target_user_id is not None, r.status == _RR.RecipientStatus.PENDING)
-        if cur is None or rank > (cur.target_user_id is not None, cur.status == _RR.RecipientStatus.PENDING):
-            rec_map[r.referral.subject_id] = r
-    info_map = set(_RR.objects.filter(
-        mine_q, referral__subject__in=[i.id for i in page_obj.object_list], referral__purpose="FOR_INFO",
-        referral__is_withdrawn=False, status__in=[_RR.RecipientStatus.PENDING, _RR.RecipientStatus.RECEIVED],
-    ).values_list("referral__subject_id", flat=True))
-    from subjects import suspension as SU_
-    try:
-        SU_.send_due_reminders()
-    except Exception:
-        pass
-    groups = {}
-    for item in page_obj.object_list:
-        r = rec_map.get(item.id)
-        item.rec_id = r.id if r else ""
-        item.rec_pending = bool(r and r.status == _RR.RecipientStatus.PENDING)
-        item.is_mine = bool(r)
-        item.info_pending = item.id in info_map
-        item.self_hold = (not r) and AA.owner_mode(request.user, item)
-        item.returned = AA.returned_info(item) if item.self_hold else None
-        item.ret_ack = bool(item.returned) and AA.returned_pending_ack(request.user, item) is None
-        item.can_chain = bool((not r) and (not item.self_hold) and AA.chain_mode(request.user, item)["contribute"])
-        item.sus_list = list(SU_.active_for(item))
-        item.sus_tag = " · ".join(x.required_item for x in item.sus_list)[:80]
-
-        item.can_manage_ref = bool(_manageable_recipients(request.user, item))
-        last = item.actions.order_by("-created_at", "-id").first()
-        item.last_action = last.label if last else ""
-        groups.setdefault(item.status, []).append(item)
-    status_labels = dict(Subject.Status.choices)
-    card_groups = [{"label": status_labels.get(k, k), "items": v, "status": k} for k, v in groups.items()]
+    card_groups = build_subject_cards(request.user, page_obj.object_list)
 
     return render(
         request,
