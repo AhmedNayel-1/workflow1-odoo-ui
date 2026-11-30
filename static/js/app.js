@@ -479,55 +479,8 @@
       h("div", { class: "grow" }, h("h5", { text: n.title, style: n.is_read ? "font-weight:500" : "" }), h("p", { class: "sm muted", text: n.message }), h("small", { class: "soft", text: n.category_label + " · " + n.created_at })))));
   }
   const setBadge = (sel, n) => $$(sel).forEach((b) => { b.textContent = n; b.hidden = !n; });
-  on(document, "dr:open", (e) => { if (e.detail === "dr-notif") loadNotif(); if (e.detail === "dr-chat") chat.open(); });
-  on(document, "dr:close", () => chat.stop());
+  on(document, "dr:open", (e) => { if (e.detail === "dr-notif") loadNotif(); });
   on($("#notif-all"), "click", async () => { try { await postJSON($("#notif-list").dataset.mark, { mark_all: true }); loadNotif(); } catch (e) { toast(e.message, "error"); } });
-
-  /* ---------------- المحادثات ---------------- */
-  const chat = {
-    st: null, cur: null, timer: null, view: "list",
-    open() { this.view = "list"; this.cur = null; this.load(); this.timer = setInterval(() => this.load(true), 6000); },
-    stop() { clearInterval(this.timer); this.timer = null; },
-    async load(silent) {
-      const root = $("#chat-body"); if (!root) return;
-      try {
-        const u = root.dataset.url + (this.cur ? "?conversation_id=" + this.cur : "");
-        this.st = await api(u); setBadge("#chat-badge", this.st.total_unread); this.render();
-        if (this.cur && this.st.messages.length) { const last = this.st.conversations.find((c) => c.id === this.cur); if (last && last.unread_count) postJSON(root.dataset.read, { conversation_id: this.cur }).catch(() => {}); }
-      } catch (e) { if (!silent) { root.textContent = ""; root.append(h("div", { class: "empty", text: e.message })); } }
-    },
-    render() {
-      const root = $("#chat-body"), s = this.st; root.textContent = ""; const foot = $("#chat-foot"); foot.hidden = !this.cur;
-      $("#chat-title").textContent = this.view === "dir" ? "بدء محادثة" : this.cur ? ((s.conversations.find((c) => c.id === this.cur) || {}).display_title || "محادثة") : "المحادثات";
-      $("#chat-back").hidden = !(this.cur || this.view !== "list");
-      if (this.view === "dir") return this.renderDir();
-      if (this.cur) {
-        const box = h("div", { class: "msgs" }, ...s.messages.map((m) => h("div", { class: "bubble" + (m.sender_id === s.current_user_id ? " me" : "") }, m.sender_id === s.current_user_id ? null : h("b", { class: "xs", text: m.sender_name + " " }), m.text || null, m.attachment ? h("div", {}, h("a", { href: m.attachment.download_url, style: m.sender_id === s.current_user_id ? "color:inherit;text-decoration:underline" : "", text: "📎 " + m.attachment.name })) : null, h("small", { text: m.time_short }))));
-        root.append(box); root.scrollTop = root.scrollHeight; return;
-      }
-      root.append(h("div", { class: "row between mb" }, h("b", { text: "المحادثات" }), h("button", { class: "btn sm primary", type: "button", onclick: () => { this.view = "dir"; this.render(); }, text: "+ جديدة" })));
-      if (!s.conversations.length) root.append(h("div", { class: "empty" }, h("div", { class: "ico", text: "💬" }), h("h4", { text: "لا توجد محادثات" }), h("p", { text: "ابدأ محادثة مع زميل أو أنشئ مجموعة." })));
-      s.conversations.forEach((c) => root.append(h("div", { class: "item", style: "cursor:pointer", onclick: () => { this.cur = c.id; this.load(); } }, h("div", { class: "avatar", text: (c.display_title || "؟").slice(0, 2) }), h("div", { class: "grow" }, h("h5", { text: c.display_title }), h("p", { class: "sm muted trunc", text: c.last_message ? (c.last_message.text || (c.last_message.attachment ? "📎 " + c.last_message.attachment.name : "—")) : "—" })), c.unread_count ? h("span", { class: "cnt bad", text: c.unread_count }) : null)));
-    },
-    renderDir() {
-      const root = $("#chat-body"), s = this.st; const picked = new Set();
-      const gname = h("input", { class: "in sm", placeholder: "اسم المجموعة (اختياري للمجموعات)" });
-      const mk = h("button", { class: "btn sm primary", type: "button", text: "إنشاء مجموعة", onclick: async () => { if (!gname.value.trim() || !picked.size) return toast("أدخل اسم المجموعة واختر أعضاء.", "warning"); try { const r = await postJSON($("#chat-body").dataset.groups, { name: gname.value.trim(), member_ids: Array.from(picked) }); this.cur = r.conversation.id; this.view = "list"; this.load(); } catch (e) { toast(e.message, "error"); } } });
-      root.append(h("div", { class: "col mb" }, gname, mk));
-      s.chat_users.filter((u) => u.id !== s.current_user_id).forEach((u) => root.append(h("div", { class: "item" }, h("input", { type: "checkbox", onchange: (e) => (e.target.checked ? picked.add(u.id) : picked.delete(u.id)), "aria-label": "تحديد" }), h("div", { class: "avatar", text: (u.full_name || "؟").slice(0, 2) }), h("div", { class: "grow" }, h("h5", {}, u.full_name, " ", h("span", { class: "dot " + (u.is_online ? "ok" : "") })), h("small", { class: "muted", text: (u.job_title || u.unit) })), h("button", { class: "btn sm", type: "button", text: "محادثة", onclick: async () => { try { const r = await postJSON(root.dataset.direct, { target_user_id: u.id }); this.cur = r.conversation.id; this.view = "list"; this.load(); } catch (e) { toast(e.message, "error"); } } }))));
-    },
-  };
-  function initChat() {
-    on($("#chat-back"), "click", () => { if (chat.cur) chat.cur = null; else chat.view = "list"; chat.load(); });
-    on($("#chat-form"), "submit", async (e) => {
-      e.preventDefault(); const f = e.target, t = $("textarea", f), file = $("input[type=file]", f);
-      if (!t.value.trim() && !file.files.length) return;
-      const fd = new FormData(); fd.append("conversation_id", chat.cur); fd.append("text", t.value); if (file.files[0]) fd.append("attachment", file.files[0]);
-      try { await api($("#chat-body").dataset.send, { method: "POST", body: fd }); t.value = ""; file.value = ""; $("#chat-file-l").textContent = ""; chat.load(); } catch (err) { toast(err.message, "error"); }
-    });
-    on($("#chat-form textarea"), "keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#chat-form").requestSubmit(); } });
-    on($("#chat-form input[type=file]"), "change", (e) => ($("#chat-file-l").textContent = e.target.files[0] ? e.target.files[0].name : ""));
-  }
 
   /* ---------------- التقويم (اللجان) ---------------- */
   function initCalendar() {
@@ -719,7 +672,7 @@
     const rail = store.get("rail", false); if (rail && innerWidth > 1000) $(".shell") && $(".shell").classList.add("collapsed");
     $$("#server-msgs [data-t]").forEach((m, i) => setTimeout(() => toast(m.textContent.trim(), m.dataset.t), i * 160));
     on(window, "scroll", () => $(".top") && $(".top").classList.toggle("scrolled", scrollY > 4), { passive: true });
-    [initTabs, initTables, initCmdk, initSearchResults, () => wz.init(), initChat, initCalendar, initOrg].forEach((fn) => { try { fn(); } catch (e) { console.error("init failed:", fn.name, e); toast("خطأ في تهيئة الواجهة: " + e.message, "error"); } });
+    [initTabs, initTables, initCmdk, initSearchResults, () => wz.init(), initCalendar, initOrg].forEach((fn) => { try { fn(); } catch (e) { console.error("init failed:", fn.name, e); toast("خطأ في تهيئة الواجهة: " + e.message, "error"); } });
     const ib = $(".inbox[data-autoload]"); const first = ib && $(".mail[data-preview]", ib);
     if (first && innerWidth > 1000) { loadSubject(first.dataset.id, first); ib.classList.remove("show-detail"); }
     if (location.hash.startsWith("#sec-")) setTimeout(() => jump(location.hash.slice(1)), 300);
