@@ -67,3 +67,24 @@
 .oxc-emo button:hover{background:var(--ox-bg-view)}
 .oxc-ph .oxc-acts{align-items:center}
 .oxc-x{color:var(--ox-muted)}
+.oxc-th{display:block;padding:0;margin:var(--ox-px-2) 0;border:0;background:transparent;cursor:zoom-in;border-radius:var(--ox-radius)}
+.oxc-th img{display:block;max-width:100%;max-height:var(--ox-px-200);border-radius:var(--ox-radius)}
+.oxc-file{display:flex;align-items:center;gap:var(--ox-px-10);width:100%;min-width:var(--ox-px-200);margin:var(--ox-px-2) 0;padding:var(--ox-px-6) var(--ox-px-10);border:var(--ox-px-1) solid var(--ox-line);border-radius:var(--ox-radius);background:var(--ox-bg);color:var(--ox-ink);text-align:start;cursor:pointer;font:inherit}
+.oxc-file:hover{background:var(--ox-muted-soft)}
+.oxc-file-ic{font-size:var(--ox-fs-title);line-height:1}
+.oxc-file-i{min-width:0;flex:1}
+.oxc-file-i b{display:block;font-weight:var(--ox-fw-normal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oxc-v{position:fixed;inset:0;z-index:var(--ox-z-toast);display:flex;flex-direction:column;background:var(--ox-viewer)}
+.oxc-v-bar{display:flex;align-items:center;gap:var(--ox-px-16);padding:var(--ox-px-10) var(--ox-px-16);color:var(--ox-viewer-ink)}
+.oxc-v-t{flex:1;min-width:0}
+.oxc-v-t b{display:block;font-weight:var(--ox-fw-normal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oxc-v-t small{color:var(--ox-viewer-muted)}
+.oxc-v-x{border:0;background:transparent;color:var(--ox-viewer-ink);font-size:var(--ox-fs-title);line-height:1;cursor:pointer;border-radius:var(--ox-radius-pill);padding:0 var(--ox-px-10)}
+.oxc-v-x:hover{background:var(--ox-viewer-hover)}
+.oxc-v-dl{color:var(--ox-viewer-ink);border:var(--ox-px-1) solid var(--ox-viewer-muted);border-radius:var(--ox-radius);padding:var(--ox-px-6) var(--ox-px-16);text-decoration:none}
+.oxc-v-dl:hover{background:var(--ox-viewer-hover)}
+.oxc-v-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:var(--ox-px-16)}
+.oxc-v-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--ox-radius)}
+.oxc-v-frame{width:min(100%,var(--ox-px-900));height:100%;border:0;border-radius:var(--ox-radius);background:var(--ox-bg)}
+.oxc-v-none{text-align:center;color:var(--ox-viewer-ink)}
+.oxc-v-ic{font-size:var(--ox-px-60)}
