@@ -10,6 +10,7 @@
   --ox-fs-base:13px;      /* VERIFY */
   --ox-fs-sm:12px;        /* VERIFY */
   --ox-fs-lg:15px;        /* VERIFY */
+  --ox-fs-paper:22px;
   --ox-fs-title:28px;     /* عنوان السجل — VERIFY */
   --ox-fw-normal:400; --ox-fw-medium:500; --ox-fw-bold:700;
   --ox-lh:1.5;
@@ -36,6 +37,7 @@
   --ox-success-ink:#1b6b30; --ox-info-ink:#0c6270; --ox-warning-ink:#7a5400; --ox-danger-ink:#a01c28;
   --ox-tooltip-bg:#000; --ox-tooltip-ink:#fff;
   --ox-overlay:rgba(0,0,0,.5);
+  --ox-viewer:rgba(0,0,0,.9); --ox-viewer-ink:#ffffff; --ox-viewer-muted:rgba(255,255,255,.65); --ox-viewer-hover:rgba(255,255,255,.14);
   --ox-focus-ring:0 0 0 2px rgba(113,75,103,.35);
 
   /* المسافات (سلم واحد) */
