@@ -137,3 +137,5 @@
 .odoo-ui .au-chg{list-style:none;margin:var(--ox-s1) 0 0;padding:0;font-size:var(--ox-fs-sm)}
 .odoo-ui .au-chg li{padding:var(--ox-px-1) 0}
 .odoo-ui .au-chg s{text-decoration-thickness:var(--ox-px-1)}
+.sl-card .sl-c-b{flex-wrap:wrap;gap:var(--ox-px-4) var(--ox-px-10)}
+.sl-card .sl-c-b .sl-paper{flex-basis:100%}
