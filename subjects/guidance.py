@@ -102,7 +102,7 @@ def build_subject_guidance(
     # 4ب) موضوع بدأ بمراسلة صادرة: الإرشاد يعكس حالتها الفعلية (مسودة / مرسلة بانتظار الرد)
     out_origin = subject.outgoing_items.filter(is_origin=True).first()
     if getattr(subject, "direction", "") == "OUT" and out_origin and out_origin.sent_at is not None:
-        paper = f" · رقم الورقة {subject.outgoing_paper_number}" if subject.outgoing_paper_number else ""
+        paper = f" · رقم الصادر ورقياً {subject.outgoing_paper_number}" if subject.outgoing_paper_number else ""
         return {
             "tone": "info",
             "eyebrow": "صادر مسجّل",
