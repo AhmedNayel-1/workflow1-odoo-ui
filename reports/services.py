@@ -525,6 +525,7 @@ def _build_subjects_status(user, filters: ResolvedFilters) -> dict[str, Any]:
         rows.append(
             {
                 "internal_number": s.internal_number,
+                "paper_number": (f"{s.paper_number_label}: {s.paper_number}" if s.paper_number else "—"),
                 "title": s.title,
                 "sector_name": s.sector.name,
                 "org_unit_name": s.org_unit.name,
@@ -548,6 +549,7 @@ def _build_subjects_status(user, filters: ResolvedFilters) -> dict[str, Any]:
         "method_note": "تشمل «الموضوعات المفتوحة» جميع الموضوعات الجارية أو المعلقة أو قيد الاعتماد، بينما تمثل «الموضوعات المغلقة» الحالتين CLOSED وCOMPLETED.",
         "columns": [
             {"key": "internal_number", "label": "الرقم الداخلي", "type": "link"},
+            {"key": "paper_number", "label": "الرقم الورقي (وارد/صادر)", "type": "text"},
             {"key": "title", "label": "عنوان الموضوع", "type": "text"},
             {"key": "sector_name", "label": "القطاع", "type": "text"},
             {"key": "org_unit_name", "label": "الوحدة التنظيمية", "type": "text"},
