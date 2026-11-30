@@ -438,7 +438,7 @@ class Command(BaseCommand):
                     created_by=hr_sec,
                     sender_entity="قطاع الإنتاج",
                     subject=s1,
-                    uploaded_file=_demo_pdf("transfer_request_mohamed.pdf", "Transfer Request - SUB-00001"),
+                    uploaded_file=_demo_pdf("transfer_request_mohamed.pdf", "Transfer Request - INT-2026-00001"),
                 )
                 WorkflowEngineService.create_referral(
                     subject=s1,
