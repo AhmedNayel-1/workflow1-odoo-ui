@@ -116,6 +116,36 @@
     panel.append(box);
   }
 
+  // مرفقات المحادثة: صورة مصغّرة داخل الفقاعة أو بطاقة ملف، والنقر يفتح عارضاً بملء الشاشة (Esc للإغلاق).
+  const FILE_ICON = { pdf: "📕", office: "📘", archive: "🗜️", audio: "🎵", video: "🎬", csv: "📊", json: "🧾", text: "📄", other: "📎" };
+  const fmtSize = (n) => { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B"; };
+  let viewer = null;
+  function closeViewer() { if (viewer) { viewer.remove(); viewer = null; } }
+  function openViewer(a) {
+    closeViewer();
+    let body;
+    if (a.preview_kind === "image") body = h("img", { class: "oxc-v-img", src: a.preview_url, alt: a.name });
+    else if (a.preview_kind === "pdf") body = h("iframe", { class: "oxc-v-frame", src: a.preview_url, title: a.name });
+    else if (a.preview_kind === "video") body = h("video", { class: "oxc-v-img", src: a.preview_url, controls: true });
+    else if (a.preview_kind === "audio") body = h("audio", { src: a.preview_url, controls: true });
+    else body = h("div", { class: "oxc-v-none" }, h("div", { class: "oxc-v-ic", text: FILE_ICON[a.preview_kind] || FILE_ICON.other }), h("p", { text: "لا تتوفر معاينة لهذا النوع من الملفات." }), h("a", { class: "oxc-v-dl", href: a.download_url, text: "تنزيل الملف" }));
+    viewer = h("div", { class: "oxc-v", role: "dialog", "aria-modal": "true", "aria-label": a.name, onclick: (e) => { if (e.target === viewer || e.target.classList.contains("oxc-v-body")) closeViewer(); } },
+      h("div", { class: "oxc-v-bar" },
+        h("button", { class: "oxc-v-x", type: "button", "aria-label": "إغلاق", text: "×", onclick: closeViewer }),
+        h("div", { class: "oxc-v-t" }, h("b", { text: a.name }), h("small", { text: fmtSize(a.size) })),
+        h("a", { class: "oxc-v-dl", href: a.download_url, download: a.name, text: "تنزيل" })),
+      h("div", { class: "oxc-v-body" }, body));
+    document.body.append(viewer);
+    viewer.querySelector(".oxc-v-x").focus();
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && viewer) { e.stopImmediatePropagation(); closeViewer(); } }, true);
+  function attNode(a) {
+    const open = () => openViewer(a);
+    if (a.preview_kind === "image") return h("button", { class: "oxc-th", type: "button", "aria-label": "فتح الصورة " + a.name, onclick: open }, h("img", { src: a.preview_url, alt: a.name, loading: "lazy" }));
+    return h("button", { class: "oxc-file", type: "button", onclick: open },
+      h("span", { class: "oxc-file-ic", text: FILE_ICON[a.preview_kind] || FILE_ICON.other }),
+      h("span", { class: "oxc-file-i" }, h("b", { text: a.name }), h("small", { text: fmtSize(a.size) + (a.preview_kind === "pdf" ? " · PDF" : "") })));
+  }
   function renderWin() {
     win.classList.toggle("min", S.min);
     if (!win.firstChild) buildWin();
@@ -133,7 +163,7 @@
     if (!msgs.length) box.append(h("div", { class: "oxc-state" }, h("div", { text: "💬" }), h("p", { text: "ابدأ المحادثة بكتابة رسالة." })));
     msgs.forEach((m) => { const me = m.sender_id === S.st.current_user_id;
       box.append(h("div", { class: "oxc-m" + (me ? " me" : "") }, me || c.type !== "GROUP" ? null : h("b", { text: m.sender_name }), m.text || null,
-        m.attachment ? h("div", {}, h("a", { href: m.attachment.download_url, text: "📎 " + m.attachment.name })) : null, h("small", { text: m.time_short }))); });
+        m.attachment ? attNode(m.attachment) : null, h("small", { text: m.time_short }))); });
     if (atEnd) box.scrollTop = box.scrollHeight;
   }
   function buildWin() {
