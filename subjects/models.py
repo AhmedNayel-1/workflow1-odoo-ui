@@ -150,6 +150,15 @@ class Subject(models.Model):
         return f"{self.internal_number} — {self.title}"
 
     @property
+    def paper_number(self) -> str:
+        """الرقم الورقي: رقم الصادر ورقياً للصادر، ورقم الوارد ورقياً لما سواه."""
+        return (self.outgoing_paper_number if self.direction == "OUT" else self.incoming_number) or ""
+
+    @property
+    def paper_number_label(self) -> str:
+        return "رقم الصادر ورقياً" if self.direction == "OUT" else "رقم الوارد ورقياً"
+
+    @property
     def is_overdue(self) -> bool:
         if not self.due_date:
             return False
