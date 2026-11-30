@@ -2,7 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.shortcuts import render
-from accounts.models import User
+from accounts.models import LoginAuditLog, User
 from accounts.services import PermissionService
 from core.models import SystemErrorLog
 from decisions.models import Decision
@@ -54,6 +54,13 @@ def audit_log_view(request):
         logs = list(audit_qs.filter(outcome__in=["DENIED", "ERROR"])[:200])
     else:
         logs = list(audit_qs[:200])
+
+    login_logs = []
+    if log_tab == "logins":
+        login_qs = LoginAuditLog.objects.select_related("user").all()
+        if q:
+            login_qs = login_qs.filter(Q(username_attempted__icontains=q) | Q(ip_address__icontains=q))
+        login_logs = list(login_qs[:200])
 
     error_logs_qs = SystemErrorLog.objects.all()
     if q:
@@ -195,6 +202,7 @@ def audit_log_view(request):
             "q": q,
             "logs": logs,
             "error_logs": error_logs,
+            "login_logs": login_logs,
             "denied_audit_logs": denied_audit_logs,
             "activity_events": activity_events,
             "all_subjects": all_subjects,
