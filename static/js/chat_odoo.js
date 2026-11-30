@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const nav = document.querySelector('[data-ox-chat="toggle"]');
-  const legacy = document.getElementById("chat-body");
+  const legacy = document.getElementById("chat-api");
   if (!legacy) return;
   const U = { state: legacy.dataset.url, read: legacy.dataset.read, direct: legacy.dataset.direct, groups: legacy.dataset.groups, send: legacy.dataset.send };
   const csrf = () => { const m = document.querySelector('meta[name="csrf-token"]'); return (m && m.content) || ""; };
