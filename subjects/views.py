@@ -334,7 +334,7 @@ def subject_create(request):
             incoming_number=request.POST.get("incoming_number", "").strip()[:60] if (wizard and not is_out_wiz) else "",
             received_date=received_date,
             direction=("OUT" if is_out_wiz else ("IN" if wizard else "")),
-            outgoing_auto_number=SystemSequence.next_number("OUTGOING", "OUT") if is_out_wiz else "",
+            outgoing_auto_number="",  # يُحدَّد من الرقم الداخلي (OUT-…) داخل الخدمة
             outgoing_paper_number=request.POST.get("outgoing_paper_number", "").strip()[:60] if is_out_wiz else "",
             sent_date=sent_date,
             signer_name=request.POST.get("signer_name", "").strip()[:180] if is_out_wiz else "",
