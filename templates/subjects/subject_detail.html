@@ -69,9 +69,8 @@
   {% endif %}
   <div class="od-sheet">
 <section class="panel case-h sd-head">
-  <div class="row between wrap sd-head-top"><h2>{{ subject.title }}</h2><div class="row wrap gap-s"><a class="btn sm" href="{% url 'subjects:subject_export_pdf' subject.id %}">{% icon 'download' 'sm' %}تصدير PDF</a></div></div>
+  <div class="row between wrap sd-head-top"><h2>{{ subject.title }}</h2><div class="sd-paper"><span class="sd-paper-l">{{ subject.paper_number_label }}</span><b class="sd-paper-v"><bdi dir="ltr">{{ subject.paper_number|default:"—" }}</bdi></b></div><div class="row wrap gap-s"><a class="btn sm" href="{% url 'subjects:subject_export_pdf' subject.id %}">{% icon 'download' 'sm' %}تصدير PDF</a></div></div>
   <div class="row wrap gap-s"><span class="tag code"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span><span class="pill {{ subject.status|tone }}">{{ subject.get_status_display }}</span><span class="pill warn nodot sd-tag" data-prio="{{ subject.priority.name }}">{{ subject.priority.name }}</span>{% if subject.confidentiality.overrides_hierarchy %}<span class="pill bad nodot sd-tag sd-tag-secret">{% icon 'lock' 'sm' %} {{ subject.confidentiality.name }}</span>{% else %}<span class="pill info nodot sd-tag sd-tag-conf">{{ subject.confidentiality.name }}</span>{% endif %}{% if subject.is_overdue %}<span class="pill bad">متأخر</span>{% endif %}</div>
-  <div class="sd-paper"><span class="sd-paper-l">{{ subject.paper_number_label }}</span><b class="sd-paper-v">{{ subject.paper_number|default:"—" }}</b></div>
   <div class="sd-head-meta muted sm"><b>{{ subject.created_by.get_full_name|default:subject.created_by.username }}</b> سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span></div>
 </section>
 
