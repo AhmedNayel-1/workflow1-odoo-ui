@@ -3,7 +3,7 @@
 {% block heading %}قوالب مسارات العمل{% endblock %}
 {% block extra_js %}<script>document.body.classList.add('odoo-ui','odoo-pg');</script>{% endblock %}
 {% block content %}
-<div class="page-h"><div><h2>مسارات العمل</h2><p>المسار قائمة خطوات جاهزة (من يراجع ثم من يعتمد) تُقترح على الموضوع حسب نوعه. لا يربط أحدًا بعينه: هو اقتراح يطبّقه صاحب الموضوع من صفحة الموضوع، وكل خطوة مكتوب أمامها إلزامية أو اختيارية.</p></div>{% if request.user.is_staff or request.user.is_superuser %}<a class="btn pri" href="/django-admin/workflow/workflowtemplate/add/">+ إضافة مسار</a>{% endif %}</div>
+<div class="page-h"><div><h2>مسارات العمل</h2><p>المسار قائمة خطوات جاهزة (من يراجع ثم من يعتمد) تُقترح على الموضوع حسب نوعه. لا يربط أحدًا بعينه: هو اقتراح يطبّقه صاحب الموضوع من صفحة الموضوع، وكل خطوة مكتوب أمامها إلزامية أو اختيارية.</p></div>{% if request.user.is_superuser %}<a class="btn pri" href="/django-admin/workflow/workflowtemplate/add/">+ إضافة مسار</a>{% endif %}</div>
 <div class="template-tools">
   <label class="search-in template-search"><span class="sr-only">البحث في قوالب مسارات العمل</span><input class="in" type="search" data-workflow-template-search placeholder="ابحث باسم القالب أو الكود أو القطاع أو الخطوة…" autocomplete="off"></label>
   <span class="muted xs" data-workflow-template-count aria-live="polite"></span>
