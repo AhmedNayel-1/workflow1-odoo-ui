@@ -69,7 +69,7 @@
     dlg.querySelector("[data-sm-body]").innerHTML =
       '<div class="sm-grid"><div class="sm-col">' +
       '<div class="sm-tags">' + tags(d) + '</div>' +
-      '<dl class="sm-dl"><dt>النوع</dt><dd>' + esc(d.odType) + '</dd><dt>القطاع / الوحدة</dt><dd>' + esc(d.odSector) + '</dd><dt>المسؤول الحالي</dt><dd>' + esc(d.odOwner) + '</dd><dt>الاستحقاق</dt><dd>' + esc(d.odDue) + '</dd></dl>' +
+      '<dl class="sm-dl"><dt>' + esc(d.odPaperlbl || "رقم الوارد ورقياً") + '</dt><dd>' + esc(d.odPaper || "—") + '</dd><dt>النوع</dt><dd>' + esc(d.odType) + '</dd><dt>القطاع / الوحدة</dt><dd>' + esc(d.odSector) + '</dd><dt>المسؤول الحالي</dt><dd>' + esc(d.odOwner) + '</dd><dt>الاستحقاق</dt><dd>' + esc(d.odDue) + '</dd></dl>' +
       (p && p.description ? sec("الوصف", null, '<p class="sm-desc">' + esc(p.description) + '</p>') : "") +
       sec("مسار المعاملة", null, pathHtml(p)) +
       '</div><div class="sm-col">' + chips +
