@@ -22,11 +22,11 @@
             <label class="nf-f" data-origin-box="EXTERNAL" hidden><span>الجهة الخارجية</span><select name="origin_external_id" id="f-oe" data-ac><option value="">— اختر —</option>{% for e in external_entities %}<option value="{{ e.id }}">{{ e.code }} — {{ e.name }}</option>{% endfor %}</select>{% if not external_entities %}<small class="nf-hint">لا توجد جهات خارجية مسجلة. تُضاف من الإعدادات.</small>{% endif %}</label>
           </div>
           <div class="nf-group" data-dir="IN">
-            <label class="nf-f"><span>رقم الوارد (من الورق)</span><input name="incoming_number" maxlength="60"></label>
+            <label class="nf-f"><span>رقم الوارد ورقياً</span><input name="incoming_number" maxlength="60"></label>
             <label class="nf-f"><span>تاريخ الاستلام</span><input type="date" name="received_date" value="{{ today }}" max="{{ today }}"></label>
           </div>
           <div class="nf-group" data-dir="OUT" hidden>
-            <label class="nf-f"><span>رقم الصادر من الورق <small>(اختياري)</small></span><input name="outgoing_paper_number" maxlength="60"></label>
+            <label class="nf-f"><span>رقم الصادر ورقياً <small>(اختياري)</small></span><input name="outgoing_paper_number" maxlength="60"></label>
             <label class="nf-f"><span>تاريخ الإرسال</span><input type="date" name="sent_date" value="{{ today }}" max="{{ today }}"></label>
             <label class="nf-f"><span>اسم الموقّع <small>(اختياري)</small></span><input name="signer_name" maxlength="180"></label>
           </div>
