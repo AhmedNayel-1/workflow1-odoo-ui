@@ -32,7 +32,7 @@ class Subject(models.Model):
         UNDER_REVIEW = "UNDER_REVIEW", "خاضع لمراجعة"
         RETENTION_EXPIRED = "RETENTION_EXPIRED", "منتهي مدة الاحتفاظ وفق السياسة"
 
-    internal_number = models.CharField("الرقم الداخلي للموضوع", max_length=40, unique=True, db_index=True)
+    internal_number = models.CharField("الرقم الداخلي للموضوع", max_length=70, unique=True, db_index=True)
     title = models.CharField("عنوان الموضوع", max_length=255)
     description = models.TextField("ملخص وتفاصيل الموضوع", blank=True)
     transaction_type = models.ForeignKey(
