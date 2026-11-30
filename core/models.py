@@ -152,17 +152,50 @@ class SystemSequence(models.Model):
             return f"{seq.prefix}-{current_year}-{seq.last_number:05d}"
 
     @classmethod
+    def next_serial(cls, key: str, prefix: str):
+        """يعيد (السنة، الرقم التسلسلي التالي) من العدّاد المقفول، لصيغ ترقيم مركّبة."""
+        current_year = timezone.now().year
+        with transaction.atomic():
+            seq, _ = cls.objects.select_for_update().get_or_create(
+                key=key, year=current_year, defaults={"prefix": prefix, "last_number": 0},
+            )
+            seq.last_number += 1
+            seq.save(update_fields=["last_number"])
+            return current_year, seq.last_number
+
+    @classmethod
     def sync_all(cls) -> dict:
         """رفع العدادات إلى أعلى رقم موجود فعلاً حتى لا تتصادم الأرقام بعد إدخال بيانات يدوياً أو بالبذر."""
         import re
         from django.apps import apps
         sources = [
-            ("SUBJECT", "SUB", "subjects.Subject", "internal_number"),
+            ("SUBJECT", "SUB", "subjects.Subject", "internal_number"),  # الأرقام القديمة SUB-
             ("DOCUMENT", "DOC", "documents.Document", "internal_number"),
             ("DECISION", "DEC", "decisions.Decision", "decision_number"),
             ("MEMO", "MEM", "subjects.Memo", "memo_number"),
         ]
         result = {}
+        # أرقام الموضوعات الجديدة: IN/OUT/INT-YYYY-00001، أو IN-<الرقم الورقي>-0001 (عدّاد السنة الحالية)
+        subj_model = apps.get_model("subjects.Subject")
+        current_year = timezone.now().year
+        for pfx in ("IN", "OUT", "INT"):
+            best = {}
+            for value in subj_model.objects.filter(internal_number__startswith=pfx + "-").values_list("internal_number", flat=True):
+                m = re.match(rf"^{pfx}-(\d{{4}})-(\d{{5,}})$", value or "")
+                if m:
+                    year, num = int(m.group(1)), int(m.group(2))
+                else:
+                    m = re.match(rf"^{pfx}-.+-(\d{{4,}})$", value or "")
+                    if not m:
+                        continue
+                    year, num = current_year, int(m.group(1))
+                best[year] = max(best.get(year, 0), num)
+            for year, num in best.items():
+                seq, _ = cls.objects.get_or_create(key=f"SUBJECT_{pfx}", year=year, defaults={"prefix": pfx, "last_number": 0})
+                if seq.last_number < num:
+                    seq.last_number = num
+                    seq.save(update_fields=["last_number"])
+                    result[f"SUBJECT_{pfx}-{year}"] = num
         for key, prefix, model_label, field in sources:
             model = apps.get_model(model_label)
             best = {}
