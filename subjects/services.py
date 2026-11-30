@@ -289,7 +289,14 @@ class SubjectService:
         )
         if apply_sla_default and due_date is None and getattr(priority, "sla_days", None):
             due_date = timezone.localdate() + timezone.timedelta(days=priority.sla_days)
-        internal_number = SystemSequence.next_number("SUBJECT", "SUB")
+        # IN-<الرقم الورقي>-0001 | IN-2026-00001 (وارد)، OUT (صادر)، INT (داخلي/مراسلة)
+        dir_prefix = direction if direction in ("IN", "OUT") else "INT"
+        paper = (outgoing_paper_number if direction == "OUT" else incoming_number) or ""
+        paper = paper.strip()[:60]
+        year, serial = SystemSequence.next_serial(f"SUBJECT_{dir_prefix}", dir_prefix)
+        internal_number = f"{dir_prefix}-{paper}-{serial:04d}" if paper else f"{dir_prefix}-{year}-{serial:05d}"
+        if direction == "OUT":
+            outgoing_auto_number = internal_number
         subject = Subject.objects.create(
             internal_number=internal_number,
             title=title,
