@@ -8,6 +8,7 @@ from core.models import SystemErrorLog
 from decisions.models import Decision
 from subjects.models import Annotation, Memo, Subject
 from workflow.models import Referral, Task
+from .display import decorate_activity, decorate_audit
 from .models import ActivityLog, AuditLog
 
 
@@ -194,6 +195,8 @@ def audit_log_view(request):
 
         trace_timeline.sort(key=lambda item: item["timestamp"])
 
+    decorate_audit(logs)
+    decorate_activity(activity_events)
     return render(
         request,
         "audit/audit_log.html",
