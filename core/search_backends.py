@@ -15,7 +15,7 @@ class InstitutionalSearchBackend:
         cleaned = term.strip().upper()
         if not cleaned:
             return False
-        # مثل: SUB-2026-0001, DOC-0005, أو أرقام مجردة
+        # مثل: IN-77/2026-0001, OUT-2026-00001, INT-2026-00001, SUB-2026-00001 (قديم), DOC-0005, أو أرقام مجردة
         if cleaned.replace("-", "").replace("/", "").isalnum():
             return True
         return False
