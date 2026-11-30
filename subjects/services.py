@@ -344,6 +344,7 @@ class SubjectService:
             raise OptimisticLockError(
                 "تم تعديل هذا الموضوع بواسطة مستخدم آخر أثناء عملك. يرجى إعادة تحميل الصفحة ومراجعة البيانات قبل الحفظ."
             )
+        changed = {k: [getattr(subject, k, ""), v] for k, v in fields.items() if str(getattr(subject, k, "") or "") != str(v or "")}
         for key, value in fields.items():
             setattr(subject, key, value)
         subject.version_lock += 1
@@ -354,6 +355,7 @@ class SubjectService:
             action_type="SUBJECT_UPDATED",
             actor_user=user,
             description="تحديث البيانات الوصفية للموضوع",
+            metadata={"changes": changed},
         )
         return subject
 
