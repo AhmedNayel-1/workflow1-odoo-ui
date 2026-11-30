@@ -190,15 +190,32 @@ def dashboard(request):
     else:
         all_displayed = visible_subjects
 
+    status_filter = request.GET.get("status", "")
+    sector_filter = request.GET.get("sector", "")
+    if status_filter:
+        all_displayed = [s for s in all_displayed if s.status == status_filter]
+    if sector_filter:
+        all_displayed = [s for s in all_displayed if str(s.sector_id) == sector_filter]
+
     # تطبيق التصفح بالصفحات Paginator بمعدل 25 موضوعاً بالصفحة
     paginator = Paginator(all_displayed, page_size(request))
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
+    from subjects.views import build_subject_cards
+    card_groups = build_subject_cards(request.user, page_obj.object_list)
+
     return render(
         request,
         "core/dashboard.html",
         {
+            "card_groups": card_groups,
+            "subjects": page_obj.object_list,
+            "status_choices": Subject.Status.choices,
+            "status_filter": status_filter,
+            "sector_filter": sector_filter,
+            "sectors": Sector.objects.filter(is_active=True),
+            "can_create": PermissionService.can_register_subject(request.user),
             "folder": folder,
             "tab": tab,
             "q": q,
