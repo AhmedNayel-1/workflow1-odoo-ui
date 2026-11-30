@@ -27,21 +27,18 @@
     </tbody></table></div></section>
 </div>
 {% else %}
-<section class="panel">
-  <form class="toolbar" method="get"><input type="hidden" name="folder" value="{{ folder }}"><input type="hidden" name="tab" value="{{ tab }}">
-    <div class="search-in grow">{% icon 'search' 'sm' %}<input class="in" name="q" value="{{ q }}" placeholder="رقم المعاملة أو العنوان أو الوحدة…"></div>
-    {% if q %}<a class="btn sm" href="?folder={{ folder }}&tab={{ tab }}">مسح</a>{% endif %}
-    {% if can_create_subject %}<a class="btn pri" href="{% url 'subjects:subject_create' %}">جديد</a>{% endif %}
+<section class="panel od-list-view" data-table data-subject-list data-filter-chip-root>
+  <form class="toolbar od-list-toolbar" method="get" data-auto><input type="hidden" name="folder" value="{{ folder }}"><input type="hidden" name="tab" value="{{ tab }}">
+    <div class="search-in" style="min-width:240px">{% icon 'search' 'sm' %}<input class="in sm" data-subject-search data-filter-chip="بحث" placeholder="بحث سريع في الموضوعات المعروضة…" type="search"></div>
+    <select class="in sm" name="status" data-filter-chip="الحالة" style="width:auto"><option value="">كل الحالات</option>{% for v, l in status_choices %}<option value="{{ v }}" {% if status_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <select class="in sm" name="sector" data-filter-chip="القطاع" style="width:auto"><option value="">كل القطاعات</option>{% for s in sectors %}<option value="{{ s.id }}" {% if sector_filter == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+    {% if status_filter or sector_filter %}<a class="btn sm ghost" href="?folder={{ folder }}&tab={{ tab }}">مسح فلاتر الخادم</a>{% endif %}<button class="btn sm ghost" type="button" data-subject-clear>مسح البحث</button>
+    {% if can_create_subject %}<a class="btn primary sm" href="{% url 'subjects:subject_create' %}">جديد</a>{% endif %}
+    <span class="spacer"></span><span class="sl-view"><button type="button" data-sl-view="cards" class="on">بطاقات</button><button type="button" data-sl-view="list">جدول</button></span><span class="muted sm" data-subject-count data-total="{{ total_count }}">{{ total_count }} موضوع</span>
   </form>
-  <div class="tbl-wrap"><table class="tbl inbox-tbl"><thead><tr><th>الرقم</th><th>العنوان</th><th>الوحدة</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>
-    {% for s in displayed_subjects %}
-    <tr class="{% if s.has_pending_ref %}unread{% endif %}"><td><span class="tag code">{{ s.internal_number }}</span></td>
-      <td><a class="title" href="{% url 'subjects:subject_detail' s.id %}">{{ s.title }}</a></td>
-      <td>{{ s.org_unit }}</td>
-      <td><span class="pill {{ s.status|tone }}">{{ s.get_status_display }}</span>{% if s.is_overdue %} <span class="pill bad">متأخر</span>{% endif %}</td>
-      <td class="num xs">{{ s.created_at|date:"Y-m-d" }}</td></tr>
-    {% empty %}<tr><td colspan="5">{% include "partials/empty.html" with title="لا توجد مواضيع هنا" text="سيظهر هنا كل ما يصلك أو ما يطابق بحثك." icon_name="inbox" %}</td></tr>{% endfor %}
-  </tbody></table></div>
+  {% include "partials/filter_chips.html" %}
+  <div class="bulk"><span><b data-count>0</b> محدد</span><button class="btn sm" type="button" data-export>{% icon 'download' 'sm' %}تصدير CSV</button><button class="btn sm ghost" type="button" data-clear>مسح التحديد</button></div>
+  {% include "subjects/_subject_cards_table.html" with tbl_class="inbox-tbl" %}
   {% include "partials/pager.html" %}
 </section>
 {% endif %}
