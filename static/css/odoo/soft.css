@@ -139,3 +139,6 @@
 .odoo-ui .au-chg s{text-decoration-thickness:var(--ox-px-1)}
 .sl-card .sl-c-b{flex-wrap:wrap;gap:var(--ox-px-4) var(--ox-px-10)}
 .sl-card .sl-c-b .sl-paper{flex-basis:100%}
+.sd-paper{display:flex;align-items:baseline;gap:var(--ox-px-10);margin:var(--ox-px-10) 0 var(--ox-px-6);padding:var(--ox-px-10) var(--ox-px-16);background:var(--ox-muted-soft);border-radius:var(--ox-radius)}
+.sd-paper-l{color:var(--ox-muted)}
+.sd-paper-v{color:var(--ox-ink);font-size:var(--ox-fs-lg);font-weight:var(--ox-fw-normal)}
