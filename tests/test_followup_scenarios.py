@@ -430,6 +430,18 @@ class SuspendResume(Base):
         self.assertEqual(s.status, "IN_PROGRESS")
         self.assertTrue(sus.is_fulfilled)
 
+    def test_edit_meta_from_lite(self):
+        s = Numbering.make(self, title="قبل", direction="IN", origin_type="EXTERNAL", incoming_number="6/6", applicant_name="س")
+        c = client("hr_sec")
+        page = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn('id="dlg-edit"', page)
+        c.post(f"/followup/subjects/{s.id}/do/", {"action": "update_meta", "version_lock": s.version_lock, "title": "بعد", "description": "وصف جديد", "keywords": "ك1"}, follow=True)
+        s.refresh_from_db()
+        self.assertEqual((s.title, s.description, s.keywords), ("بعد", "وصف جديد", "ك1"))
+        c.post(f"/followup/subjects/{s.id}/do/", {"action": "update_meta", "version_lock": 0, "title": "قديم"}, follow=True)
+        s.refresh_from_db()
+        self.assertEqual(s.title, "بعد")
+
     def test_suspend_without_permission_denied(self):
         s = Numbering.make(self, title="تعليق ممنوع", direction="IN", origin_type="EXTERNAL", incoming_number="4/4", applicant_name="س")
         from accounts.models import User
