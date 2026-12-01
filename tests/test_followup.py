@@ -230,3 +230,35 @@ class AdministrationAppTests(TestCase):
         self.assertEqual(c.get("/organization/").status_code, 200)
         self.assertEqual(c.get("/accounts/delegations/").status_code, 200)
         self.assertEqual(c.get("/guide/").status_code, 200)
+
+
+class HoverAndFormTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def test_rows_use_full_system_hover_hooks_and_lite_user_can_fetch_summary(self):
+        set_modules("hr_sec", "followup")
+        c = client("hr_sec")
+        page = c.get("/followup/subjects/")
+        sid = page.context["rows"][0]["s"].id
+        self.assertContains(page, f'data-subject-row tabindex="0" data-od-id="{sid}"')
+        r = c.get(f"/subjects/{sid}/timeline-json/")  # نفس مسار ملخص الاتصالات الكاملة
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("events", r.json())
+        self.assertEqual(c.get(f"/subjects/{sid}/action-options/").status_code, 403)  # بقية المسارات الكاملة ما زالت محجوبة
+        self.assertEqual(c.get("/subjects/").status_code, 403)
+
+    def test_summary_still_permission_checked(self):
+        set_modules("transfers_emp", "followup")
+        c = client("transfers_emp")
+        hidden = set(Subject.objects.values_list("id", flat=True)) - {r["s"].id for r in c.get("/followup/subjects/").context["rows"]}
+        for sid in hidden:
+            self.assertEqual(c.get(f"/subjects/{sid}/timeline-json/").status_code, 403)
+
+    def test_new_form_uses_full_form_layout(self):
+        set_modules("hr_sec", "followup")
+        html = client("hr_sec").get("/followup/subjects/new/").content.decode()
+        for cls in ("nf-cp", "nf-sheet", "nf-statusbar", "nf-title", "nf-book", "nf-tabs", "nf-sec-h"):
+            self.assertIn(cls, html)
+        self.assertIn("ox_select.js", html)
