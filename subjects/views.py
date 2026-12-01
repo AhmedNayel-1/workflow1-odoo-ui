@@ -1007,6 +1007,11 @@ def subject_detail(request, subject_id: int):
     for _lg in activity_logs_shown:
         _m = _re.search(r"DOC-\d{4}-\d+", _lg.description or "")
         _lg.th_att = _att_by_no.get(_m.group(0)) if _m else None
+        if _lg.action_type == "SUBJECT_UPDATED":
+            from subjects.edit_rule import update_diff_text
+            _d = update_diff_text(_lg)
+            if _d:
+                _lg.description = "تعديل بيانات الموضوع. " + _d
 
     can_act = PermissionService.can_act_on_subject(request.user, subject)
     rank = subject.confidentiality.rank
