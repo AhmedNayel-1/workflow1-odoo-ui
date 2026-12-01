@@ -93,6 +93,9 @@ class WorkflowEngineService:
         if due_date == "":
             due_date = None
 
+        if enforce_hierarchy and subject.status in (Subject.Status.CLOSED, Subject.Status.COMPLETED, Subject.Status.CANCELLED, Subject.Status.REJECTED):
+            raise ValidationError("الموضوع منتهٍ (%s)؛ لا يمكن إحالته. أعد فتحه أولاً إن لزم." % subject.get_status_display())
+
         if enforce_hierarchy and not getattr(referred_by, "is_superuser", False):
             if not PermissionService.can_act_on_subject(referred_by, subject):
                 raise ValidationError("هذا الموضوع متاح للاطلاع فقط حالياً؛ لا يمكنك التعديل أو الإحالة حتى يردك في عهدتك التنفيذية.")
