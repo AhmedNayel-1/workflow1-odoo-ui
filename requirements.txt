@@ -7,3 +7,6 @@ openpyxl>=3.1.5,<4.0
 
 # Static files on Render (no C++ build)
 whitenoise>=6.6,<7.0
+
+# PDF عربي في المتابعة الإدارية
+reportlab>=3.6,<5.0
