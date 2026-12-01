@@ -47,9 +47,9 @@ def _filter_visible_documents(docs_qs, user):
 def apps_home(request):
     """شبكة التطبيقات (متاحة من زر الشبكة؛ الدخول يذهب مباشرة للرئيسية)."""
     from .app_registry import APPS
-    from .modules import user_module_keys
+    from .modules import launcher_visible, user_module_keys
     allowed = set(user_module_keys(request.user))
-    apps_list = [{**a, "url": reverse(a["url_name"])} for a in APPS if a["key"] in allowed]
+    apps_list = [{**a, "url": reverse(a["url_name"])} for a in APPS if a["key"] in allowed and launcher_visible(request.user, a)]
     return render(request, "apps/home.html", {"apps": apps_list})
 
 
