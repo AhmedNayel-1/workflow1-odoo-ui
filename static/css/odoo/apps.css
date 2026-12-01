@@ -10,3 +10,5 @@
 @media(max-width:768px){.ox-apps{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:480px){.ox-apps{grid-template-columns:repeat(2,1fr)}}
 .ox-app[data-app="followup"] .ox-app-icon .icon,.ox-app[data-app="settings"] .ox-app-icon .icon{width:52px;height:52px;stroke:none}
+
+.ox-app-icon img{width:52px;height:52px;object-fit:contain}
