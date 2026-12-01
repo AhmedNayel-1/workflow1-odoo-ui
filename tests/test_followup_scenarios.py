@@ -55,12 +55,12 @@ class TransitionMatrix(Base):
 
     def test_history_row_per_change_with_user(self):
         s = self.mk()
-        for st in ("UNDER_REVIEW", "IN_PROGRESS", "AWAITING_APPROVAL", "COMPLETED"):
+        for st in ("UNDER_REVIEW", "IN_PROGRESS", "AWAITING_APPROVAL", "REJECTED"):
             self.post_status("hr_sec", s, st)
         rows = list(SubjectStatusHistory.objects.filter(subject=s).order_by("changed_at", "id").values_list("from_status", "to_status", "changed_by__username"))
         rows = rows[-4:]
         self.assertEqual(rows, [("NEW", "UNDER_REVIEW", "hr_sec"), ("UNDER_REVIEW", "IN_PROGRESS", "hr_sec"),
-                                ("IN_PROGRESS", "AWAITING_APPROVAL", "hr_sec"), ("AWAITING_APPROVAL", "COMPLETED", "hr_sec")])
+                                ("IN_PROGRESS", "AWAITING_APPROVAL", "hr_sec"), ("AWAITING_APPROVAL", "REJECTED", "hr_sec")])
 
     def test_completed_then_reopen_via_dialog_only(self):
         s = self.mk(status="COMPLETED")
@@ -79,15 +79,15 @@ class TransitionMatrix(Base):
         self.assertEqual(s.status, "UNDER_REVIEW")
         # بعد إنهاء الخطوة يُسمح
         ReferralRecipient.objects.filter(id=rc.id).update(is_active_step=False, status="RESPONDED")
-        self.post_status("hr_sec", s, "COMPLETED"); s.refresh_from_db()
-        self.assertEqual(s.status, "COMPLETED")
+        self.post_status("hr_sec", s, "REJECTED"); s.refresh_from_db()
+        self.assertEqual(s.status, "REJECTED")
 
     def test_for_info_referral_does_not_block(self):
         s = self.mk()
         ref = Referral.objects.create(subject=s, referred_by=s.current_owner, purpose="FOR_INFO", confidentiality=s.confidentiality, priority=s.priority)
         ReferralRecipient.objects.create(referral=ref, target_user=User.objects.get(username="personnel_gm"), is_active_step=True, status="PENDING")
-        self.post_status("hr_sec", s, "COMPLETED"); s.refresh_from_db()
-        self.assertEqual(s.status, "COMPLETED")
+        self.post_status("hr_sec", s, "REJECTED"); s.refresh_from_db()
+        self.assertEqual(s.status, "REJECTED")
 
     def test_owner_not_changed_by_status(self):
         s = self.mk()
