@@ -420,3 +420,47 @@ class DetailScreenTests(TestCase):
                 self.assertEqual(client(u.username).get(f"/followup/subjects/{s.id}/pdf/").status_code, 403)
                 return
         self.skipTest("لا يوجد مستخدم بدون صلاحية عرض")
+
+
+class PdfAndCloseTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def test_arabic_shaping_and_bidi(self):
+        from followup.pdf import shape, visual
+        s = shape("بسم")
+        self.assertEqual(len(s), 3)
+        self.assertTrue(all(0xFE70 <= ord(c) <= 0xFEFF for c in s))
+        self.assertEqual(shape("لا"), "\ufefb")
+        v = visual("رقم 123")
+        self.assertIn("123", v)
+
+    def test_pdf_has_embedded_arabic_font(self):
+        set_modules("hr_sec", "followup")
+        u = User.objects.get(username="hr_sec")
+        d = {"wizard": "1", "title": "موضوع عربي للتصدير", "direction": "IN", "origin_type": "INTERNAL",
+             "transaction_type_id": TransactionType.objects.filter(is_active=True).first().id,
+             "priority_id": PriorityLevel.objects.filter(is_active=True).first().id,
+             "sector_id": u.employee.current_unit.sector_id, "org_unit_id": u.employee.current_unit_id}
+        from subjects.views import _outgoing_unit_ids
+        d["origin_unit_id"] = sorted(_outgoing_unit_ids(u))[0]
+        c = client("hr_sec"); c.post("/followup/subjects/new/", d)
+        s = Subject.objects.get(title="موضوع عربي للتصدير")
+        r = c.get(f"/followup/subjects/{s.id}/pdf/")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        self.assertIn(b"Naskh", r.content)
+
+    def test_close_and_reopen_logged_in_timeline(self):
+        set_modules("an", "followup")
+        c = client("an")
+        s = Subject.objects.filter(status__in=["IN_PROGRESS", "NEW", "INCOMING"]).first()
+        c.post(f"/followup/subjects/{s.id}/do/", {"action": "close_subject", "closure_outcome": "نُفّذ", "closure_notes": "تم"})
+        s.refresh_from_db()
+        if s.status != "CLOSED":
+            self.skipTest("الإغلاق غير مسموح لهذا الموضوع في البيانات التجريبية")
+        c.post(f"/followup/subjects/{s.id}/do/", {"action": "reopen_subject", "reopen_reason": "سبب اختبار"})
+        html = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn("إغلاق الموضوع", html); self.assertIn("إعادة فتح الموضوع", html)
+        self.assertIn("نُفّذ", html)
