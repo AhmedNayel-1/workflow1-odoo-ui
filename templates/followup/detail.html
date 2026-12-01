@@ -15,7 +15,7 @@
 <div class="fd-main"><div class="fd-card">
 <section class="fd-panel fd-act"><div class="fd-act-info">
   <div class="fd-act-title">{% icon 'send' 'sm' %} {% if my_steps %}خطوتك الآن{% elif finished %}الموضوع {{ subject.get_status_display }}{% else %}الخطوة التالية{% endif %}</div>
-  <div class="fd-act-desc">{% if my_steps %}الموضوع عندك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط أسفل.{% elif finished %}لا إجراءات مطلوبة. يمكن إعادة فتحه عند الحاجة.{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
+  <div class="fd-act-desc">{% if my_steps %}الموضوع عندك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط أسفل.{% elif finished %}لا إجراءات مطلوبة.{% if can_reopen %} يمكن إعادة فتحه عند الحاجة.{% endif %}{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
  <div class="fd-act-btns">
   {% if can_refer %}<button class="btn primary" type="button" data-lite-open="dlg-refer">{% icon 'share' 'sm' %} إحالة</button>{% endif %}
   {% if can_upload %}<button class="btn" type="button" data-lite-open="dlg-upload">{% icon 'upload' 'sm' %} رفع مستند</button>{% endif %}
@@ -30,7 +30,8 @@
   <input class="in sm" name="response_notes" placeholder="ملاحظة (اختياري)" style="min-width:220px">
   {% if rc.status == 'PENDING' %}<button class="btn sm" name="action" value="receive_only" type="submit">استلام</button>{% endif %}
   <button class="btn primary sm" name="action" value="complete" type="submit">إنهاء خطوتي</button>
-  <button class="btn sm line-bad" name="action" value="reject_return" type="submit" onclick="var r=prompt('سبب الرفض / الإرجاع (إجباري)');if(!r)return false;this.form.insertAdjacentHTML('beforeend','<input type=hidden name=reason value=\''+r.replace(/'/g,'')+'\'>')">رفض وإرجاع</button></form></div></section>{% endfor %}
+  <button class="btn sm line-bad" type="button" data-lite-open="dlg-reject-{{ rc.id }}">رفض وإرجاع</button></form></div></section>
+<div class="overlay" id="dlg-reject-{{ rc.id }}"><div class="modal sm" style="max-width:480px"><form method="post" action="{% url 'followup:respond' rc.id %}">{% csrf_token %}<input type="hidden" name="action" value="reject_return"><div class="modal-h"><h3>رفض وإرجاع الإحالة</h3><button type="button" class="iconbtn" data-lite-close>{% icon 'x' %}</button></div><div class="modal-b"><div class="form"><label class="fld full"><span>سبب الرفض / الإرجاع <small>(إجباري)</small></span><textarea class="in" name="reason" rows="3" required></textarea></label></div></div><div class="modal-f"><span class="grow"></span><button class="btn ghost" type="button" data-lite-close>إلغاء</button><button class="btn primary" type="submit">رفض وإرجاع</button></div></form></div></div>{% endfor %}
 
 <section class="fd-panel fd-body">
  <h2 class="fd-title">{{ subject.title }}</h2>
