@@ -9,6 +9,7 @@ urlpatterns = [
     path("subjects/", views.subject_list, name="list"),
     path("subjects/new/", views.subject_new, name="create"),
     path("subjects/<int:subject_id>/", views.subject_detail, name="detail"),
+    path("subjects/<int:subject_id>/pdf/", views.subject_pdf, name="pdf"),
     path("subjects/<int:subject_id>/refer/", views.refer, name="refer"),
     path("subjects/<int:subject_id>/do/", views.subject_do, name="do"),
     path("referrals/", views.inbox, name="inbox"),
