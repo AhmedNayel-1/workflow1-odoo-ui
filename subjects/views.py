@@ -2,6 +2,7 @@ from django.core.paginator import Paginator
 from core.pagination import page_size
 from django.db.models import Q
 from django.contrib import messages
+from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
@@ -995,6 +996,19 @@ def subject_detail(request, subject_id: int):
     active_suspension = next((item for item in suspensions if not item.is_fulfilled), None)
     activity_logs = subject.activity_logs.select_related("actor_user", "acting_on_behalf_of").all()
     closure_blockers = SubjectService.validate_closure_requirements(subject)
+    # صورة مصغّرة لأحداث السجل التي تذكر مستندا (الربط بالرقم الداخلي، ومن المستندات المسموح للمستخدم برؤيتها فقط)
+    import re as _re
+    _att_by_no = {}
+    for _g in all_doc_groups:
+        for _lk in _g["links"]:
+            _vs = sorted(_lk.document.versions.all(), key=lambda v: v.version_number, reverse=True)
+            _a = next((x for v in _vs for x in v.attachments.all()), None)
+            if _a:
+                _att_by_no[_lk.document.internal_number] = _a
+    activity_logs_shown = list(activity_logs[:25])
+    for _lg in activity_logs_shown:
+        _m = _re.search(r"DOC-\d{4}-\d+", _lg.description or "")
+        _lg.th_att = _att_by_no.get(_m.group(0)) if _m else None
 
     can_act = PermissionService.can_act_on_subject(request.user, subject)
     rank = subject.confidentiality.rank
@@ -1268,6 +1282,7 @@ def subject_detail(request, subject_id: int):
             "subject": subject,
             "doc_links": doc_links,
             "all_doc_groups": all_doc_groups,
+            "activity_logs_shown": activity_logs_shown,
             "filtered_doc_groups": filtered_doc_groups,
             "selected_doc_type": selected_doc_type,
             "doc_types": DocumentType.objects.filter(is_active=True),
@@ -1292,6 +1307,7 @@ def subject_detail(request, subject_id: int):
             "activity_logs": activity_logs,
             "closure_blockers": closure_blockers,
             "workflow_steps": workflow_steps,
+            **_lite_status_ctx(request.user, subject),
             "pager": pager,
             "guide": build_subject_guidance(
                 subject,
@@ -2012,3 +2028,38 @@ def suspension_request(request, subject_id: int):
     secret = subject.confidentiality.overrides_hierarchy
     return render(request, "subjects/suspension_request.html", {
         "items": mine, "number": "" if secret else subject.internal_number, "sent": sent})
+
+
+def _lite_status_ctx(user, subject):
+    """شريط الحالة بنمط «متابعة إدارية»: الحالات التي مر بها الموضوع ومدّتها + خيارات التغيير اليدوي (نفس منطق lite)."""
+    from followup.views import _status_steps, _status_options
+    steps, more = _status_steps(subject)
+    return {"fd_steps": steps, "fd_steps_more": more, "fd_status_options": _status_options(user, subject)}
+
+
+@login_required
+@require_POST
+def subject_set_status(request, subject_id):
+    """تغيير الحالة يدوياً من شريط الحالة: نفس transition_subject بنفس فحوصات lite."""
+    from followup.views import _status_options, MANUAL_TAG
+    from subjects.services import transition_subject
+    subject = get_object_or_404(Subject, id=subject_id)
+    if not PermissionService.can_view_subject(request.user, subject):
+        raise PermissionDenied("غير مصرح لك بالوصول للموضوع.")
+    back = redirect("subjects:subject_detail", subject_id=subject.id)
+    new = request.POST.get("status", "")
+    opt = next((o for o in _status_options(request.user, subject) if o["code"] == new), None)
+    if opt is None:
+        messages.error(request, "لا يمكنك تغيير الحالة إلى هذه الحالة.")
+        return back
+    if opt["blocked"]:
+        messages.error(request, "توجد خطوات إحالة مفتوحة. أنهِها أو اسحبها أولا.")
+        return back
+    old = subject.get_status_display()
+    try:
+        transition_subject(subject, new, request.user, f"{MANUAL_TAG} من {old} إلى {opt['label']}")
+    except ValidationError as e:
+        messages.error(request, "; ".join(e.messages))
+        return back
+    messages.success(request, f"تم تغيير الحالة إلى {opt['label']}.")
+    return back
