@@ -179,7 +179,7 @@ def _timeline(request, subject):
         evs = []
     from audit.models import ActivityLog
     logs = list(ActivityLog.objects.filter(subject=subject).filter(
-        Q(action_type__in=["SUBJECT_CLOSED", "SUBJECT_REOPENED"])
+        Q(action_type__in=["SUBJECT_CLOSED", "SUBJECT_REOPENED", "SUBJECT_UPDATED"])
         | Q(action_type="SUBJECT_STATUS_CHANGED", description__contains=MANUAL_TAG))
                 .select_related("actor_user").order_by("created_at"))
     last_close = max((lg.id for lg in logs if lg.action_type == "SUBJECT_CLOSED"), default=None)
@@ -188,6 +188,13 @@ def _timeline(request, subject):
         if lg.action_type == "SUBJECT_STATUS_CHANGED":
             evs.append({"at": timezone.localtime(lg.created_at).strftime("%Y-%m-%d %H:%M"), "who": who, "role": "",
                         "what": "تغيير الحالة", "notes": lg.description.split(MANUAL_TAG, 1)[1].strip(), "files": [], "kind": "status"})
+            continue
+        if lg.action_type == "SUBJECT_UPDATED":
+            labels = {"title": "العنوان", "description": "الوصف", "keywords": "الكلمات المفتاحية"}
+            ch = (lg.metadata_json or {}).get("changes") or {}
+            txt = "؛ ".join(f"{labels.get(k, k)}: {(v[0] or '—')} ← {(v[1] or '—')}" for k, v in ch.items() if isinstance(v, (list, tuple)) and len(v) == 2)
+            evs.append({"at": timezone.localtime(lg.created_at).strftime("%Y-%m-%d %H:%M"), "who": who, "role": "",
+                        "what": "تعديل بيانات الموضوع", "notes": txt or (lg.description or ""), "files": [], "kind": "status"})
             continue
         closed = lg.action_type == "SUBJECT_CLOSED"
         notes = lg.description or ""
