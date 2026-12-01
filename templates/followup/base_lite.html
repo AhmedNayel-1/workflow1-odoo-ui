@@ -1,4 +1,8 @@
 {% extends "base.html" %}{% load ui_extras %}
 {% block rail %}{% endblock %}
 {% block cp %}<div class="od-cp" id="od-cp"><h1 class="od-crumb trunc">{% block heading %}{% endblock %}</h1><span class="ox-spacer"></span><div class="ox-cp-end">{% if can_create_subject %}<a class="ox-btn ox-btn-primary" href="{% url 'followup:create' %}">{% icon 'plus' %}<span class="hide-sm">جديد</span></a>{% endif %}</div></div>{% endblock %}
-{% block extra_js %}<script>document.body.classList.add('odoo-ui');</script>{% block lite_js %}{% endblock %}{% endblock %}
+{% block extra_js %}<script>document.body.classList.add('odoo-ui');
+/* السطر كله يفتح الموضوع (مثل الاتصالات)؛ ملخص المرور بالماوس يأتي من subject_flow.js نفسه */
+(function(){function go(tr,e){var h=tr.dataset.href;if(!h)return;if(e&&(e.ctrlKey||e.metaKey||e.shiftKey)){window.open(h,'_blank');return}location.href=h}
+document.addEventListener('click',function(e){var tr=e.target.closest('tr[data-href]');if(!tr||e.target.closest('a,button,input,select,label,summary'))return;go(tr,e)});
+document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var tr=e.target.closest&&e.target.closest('tr[data-href]');if(tr&&e.target===tr)go(tr,e)})})();</script>{% block lite_js %}{% endblock %}{% endblock %}
