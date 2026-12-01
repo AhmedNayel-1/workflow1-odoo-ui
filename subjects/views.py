@@ -532,7 +532,7 @@ def subject_detail(request, subject_id: int):
     if request.method == "POST":
         action = request.POST.get("action")
         try:
-            if action in {"update_meta", "add_memo", "suspend", "fulfill_suspension", "close_subject", "add_annotation", "record_notice", "record_outgoing", "mark_outgoing_sent", "mark_outgoing_reply", "upload_attachment", "apply_template"} and not PermissionService.can_act_on_subject(request.user, subject):
+            if action in {"update_meta", "add_memo", "suspend", "fulfill_suspension", "close_subject", "add_annotation", "record_notice", "record_outgoing", "mark_outgoing_sent", "mark_outgoing_reply", "upload_attachment", "apply_template"} and not PermissionService.can_act_on_subject(request.user, subject) and not (action == "update_meta" and __import__("subjects.edit_rule", fromlist=["x"]).creator_only_edit_ok(request.user, subject)):
                 raise PermissionDenied("هذا الموضوع للاطلاع فقط في مستواك الحالي؛ لا يمكنك تعديل إجراءاته أو إحالات رئيس القطاع.")
 
             if action == "upload_attachment":
@@ -570,9 +570,8 @@ def subject_detail(request, subject_id: int):
                     messages.success(request, f"تم رفع وإرفاق المستند ({doc.internal_number}) تحت تصنيف «{doc_type.name}» ({len(uploaded_files)} ملف).")
 
             elif action == "update_meta":
-                if not PermissionService.user_has_permission(
-                    request.user, "SUBJECT_EDIT", sector=subject.sector, confidentiality_rank=subject.confidentiality.rank, subject=subject
-                ):
+                from subjects.edit_rule import creator_only_edit_ok
+                if not creator_only_edit_ok(request.user, subject):
                     raise PermissionDenied("ليس لديك صلاحية تعديل بيانات الموضوع.")
                 try:
                     expected_version = int(request.POST.get("version_lock", "0"))
@@ -1014,7 +1013,7 @@ def subject_detail(request, subject_id: int):
     rank = subject.confidentiality.rank
     perms = {
         "can_act": can_act,
-        "can_edit": can_act and PermissionService.user_has_permission(request.user, "SUBJECT_EDIT", sector=subject.sector, confidentiality_rank=rank, subject=subject),
+        "can_edit": __import__("subjects.edit_rule", fromlist=["x"]).creator_only_edit_ok(request.user, subject),
         "can_refer": can_act and PermissionService.user_has_permission(request.user, "REFERRAL_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_task": can_act and PermissionService.user_has_permission(request.user, "TASK_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_memo": can_act and PermissionService.user_has_permission(request.user, "MEMO_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
@@ -1025,7 +1024,7 @@ def subject_detail(request, subject_id: int):
         "can_approve_decision": PermissionService.user_has_permission(request.user, "DECISION_APPROVE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_close": can_act and (SubjectService.registrant_holds_unrouted(request.user, subject) or AA.head_level(request.user) and PermissionService.user_has_permission(request.user, "SUBJECT_CLOSE", sector=subject.sector, confidentiality_rank=rank, subject=subject)),
         "can_exceptional_close": can_act and PermissionService.user_has_permission(request.user, "SUBJECT_EXCEPTIONAL_CLOSE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
-        "can_reopen": PermissionService.user_has_permission(request.user, "SUBJECT_REOPEN", sector=subject.sector, confidentiality_rank=rank, subject=subject),
+        "can_reopen": __import__("subjects.edit_rule", fromlist=["x"]).reopen_rule_ok(request.user, subject),
         "can_manage_access": PermissionService.user_has_permission(request.user, "PERMISSIONS_MANAGE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_upload_document": can_act and PermissionService.user_has_permission(request.user, "DOCUMENT_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
     }
