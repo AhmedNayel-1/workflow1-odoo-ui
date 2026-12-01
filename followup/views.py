@@ -119,7 +119,7 @@ def subject_list(request):
     if f_sector.isdigit():
         qs = qs.filter(sector_id=f_sector)
     if f_q:
-        qs = qs.filter(Q(title__icontains=f_q) | Q(internal_number__icontains=f_q))
+        qs = qs.filter(Q(title__icontains=f_q) | Q(internal_number__icontains=f_q) | Q(incoming_number__icontains=f_q) | Q(outgoing_paper_number__icontains=f_q) | Q(applicant_name__icontains=f_q))
     if f_who == "me":
         ids = set(_my_steps(request.user).values_list("referral__subject_id", flat=True))
         qs = qs.filter(Q(id__in=ids) | Q(current_owner=request.user))
@@ -279,7 +279,16 @@ def subject_new(request):
     sector = (Sector.objects.filter(id=own.sector_id).first() if own else None) or Sector.objects.filter(is_active=True).first()
     conf = ConfidentialityLevel.objects.filter(is_active=True, overrides_hierarchy=False).order_by("rank").first()
     tree = _routing_tree(request.user, sector, conf) if (sector and conf) else []
-    return render(request, "followup/new.html", {"routing_tree": tree, "purposes": Referral.Purpose.choices})
+    from subjects.views import _outgoing_unit_ids
+    from organization.models import OrgUnit, ExternalEntity
+    from django.utils import timezone
+    return render(request, "followup/new.html", {
+        "routing_tree": tree, "purposes": Referral.Purpose.choices,
+        "outgoing_internal": OrgUnit.objects.filter(id__in=_outgoing_unit_ids(request.user)).order_by("code"),
+        "external_entities": ExternalEntity.objects.filter(is_active=True),
+        "start_dir": "OUT" if request.GET.get("dir") == "out" else "IN",
+        "today": timezone.localdate().isoformat(),
+    })
 
 
 def _refer_on_create(request, subject_id):
@@ -371,9 +380,9 @@ def _report_xlsx(rows):
     wb = Workbook()
     ws = wb.active
     ws.sheet_view.rightToLeft = True
-    ws.append(["الرقم", "الموضوع", "الحالة", "القطاع / الوحدة", "عند مين", "تاريخ الإغلاق", "نتيجة الإغلاق", "مبرر الإغلاق"])
+    ws.append(["الرقم", "الاتجاه", "الرقم الورقي", "مقدم الطلب", "الموضوع", "الحالة", "القطاع / الوحدة", "عند مين", "تاريخ الإغلاق", "نتيجة الإغلاق", "مبرر الإغلاق"])
     for r in rows:
-        ws.append([r["s"].internal_number, r["s"].title, r["status"], r["unit"], r["who"],
+        ws.append([r["s"].internal_number, {"IN": "وارد", "OUT": "صادر"}.get(r["s"].direction, ""), r["s"].paper_number, r["s"].applicant_name, r["s"].title, r["status"], r["unit"], r["who"],
                    timezone.localtime(r["closed_at"]).strftime("%Y-%m-%d") if r["closed_at"] else "",
                    r["outcome"], r["notes"]])
     buf = BytesIO()
