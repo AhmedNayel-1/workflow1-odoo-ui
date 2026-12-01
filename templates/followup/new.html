@@ -35,10 +35,8 @@
             <label class="nf-f"><span>الأهمية</span><select name="priority_id" required>{% for p in compose_meta.priorities %}<option value="{{ p.id }}"{% if p.code == "NORMAL" %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
             <label class="nf-f"><span>مقدم الطلب / المعني</span><input name="applicant_name"></label>
           </div>
-          <div class="nf-group">
-            <label class="nf-f"><span>القطاع</span><select class="in" id="f-sector" name="sector_id" required>{% for s in compose_meta.sectors %}<option value="{{ s.id }}" {% if s.id == compose_meta.default_sector_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
-            <label class="nf-f"><span>الإدارة / الوحدة</span><select class="in" id="f-unit" name="org_unit_id" required>{% for u in compose_meta.org_units %}<option value="{{ u.id }}" data-sector="{{ u.sector_id }}" {% if u.id == compose_meta.default_unit_id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label>
-          </div>
+          <input type="hidden" name="sector_id" value="{{ compose_meta.default_sector_id|default:compose_meta.sectors.0.id }}">
+          <input type="hidden" name="org_unit_id" value="{{ compose_meta.default_unit_id|default:compose_meta.org_units.0.id }}">
         </div>
         <div class="nf-book">
           <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-nf-tab="desc">الوصف</button><button type="button" role="tab" data-nf-tab="files">المرفقات <small>(اختياري)</small></button></div>
@@ -67,7 +65,7 @@
   </div>
 </form>
 {% endblock %}
-{% block lite_js %}<script>(function(){var s=document.getElementById('f-sector'),u=document.getElementById('f-unit');if(!s||!u)return;function f(){var first=null;[].forEach.call(u.options,function(o){var ok=o.dataset.sector===s.value;o.hidden=!ok;o.disabled=!ok;if(ok&&!first)first=o});if(u.selectedOptions[0]&&u.selectedOptions[0].disabled&&first)u.value=first.value}s.addEventListener('change',f);f()})();
+{% block lite_js %}<script>
 (function(){var f=document.getElementById('subject-form');
 
 document.querySelectorAll('[data-nf-tab]').forEach(function(t){t.addEventListener('click',function(){document.querySelectorAll('[data-nf-tab]').forEach(function(x){x.classList.toggle('on',x===t)});document.querySelectorAll('[data-nf-pane]').forEach(function(p){p.hidden=p.dataset.nfPane!==t.dataset.nfTab})})});
@@ -97,6 +95,7 @@ inp.addEventListener('keydown',function(e){var it=[].slice.call(box.querySelecto
 else if(e.key==='Enter'&&!box.hidden&&it.length){e.preventDefault();var t=it[act>=0?act:0].textContent;pick(opts.find(function(o){return o.text===t}))}else if(e.key==='Escape')box.hidden=true});
 sync()}
 f.querySelectorAll('select[data-ac]').forEach(ac);
+ot.addEventListener('change',org);dir();org();
 var rq=document.getElementById('rt-q');
 if(rq){rq.addEventListener('input',function(){var q=rq.value.trim().toLowerCase();
 function show(li,force){var u=li.querySelector(':scope > .rt-unit'),own=u?u.textContent.toLowerCase():'',ownHit=!!q&&own.indexOf(q)>-1,usrHit=li.classList.contains('rt-user')&&!!q&&li.textContent.toLowerCase().indexOf(q)>-1,self=!q||force||ownHit||usrHit,any=false;
