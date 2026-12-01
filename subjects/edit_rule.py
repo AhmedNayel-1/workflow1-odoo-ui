@@ -26,3 +26,13 @@ def reopen_rule_ok(user, subject):
     if getattr(user, "is_superuser", False) or getattr(user, "is_system_admin", False):
         return True
     return user.id in {subject.closed_by_id, subject.created_by_id} - {None}
+
+
+_LABELS = {"title": "العنوان", "description": "الوصف", "keywords": "الكلمات المفتاحية"}
+
+
+def update_diff_text(log):
+    """نص موحّد لسجل SUBJECT_UPDATED: «العنوان: القديم ← الجديد؛ ...». فاضي لو لا تفاصيل."""
+    ch = (getattr(log, "metadata_json", None) or {}).get("changes") or {}
+    return "؛ ".join(f"{_LABELS.get(k, k)}: {(v[0] or '—')} ← {(v[1] or '—')}"
+                     for k, v in ch.items() if isinstance(v, (list, tuple)) and len(v) == 2)
