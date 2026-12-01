@@ -71,6 +71,23 @@
  <div class="fd-badges"><span class="fd-bd fd-bd-num"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span><span class="fd-bd fd-bd-st">{{ subject.get_status_display }}</span><span class="fd-bd fd-bd-hot">{% icon 'alert' 'sm' %} {{ subject.priority.name }}</span><span class="fd-bd fd-bd-hot">{% icon 'lock' 'sm' %} {{ subject.confidentiality.name }}</span>{% if subject.is_overdue %}<span class="fd-bd fd-bd-late">{% icon 'clock' 'sm' %} متأخر</span>{% endif %}</div>
  <div class="fd-reg">{{ subject.created_by.get_full_name|default:subject.created_by.username }} سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span>{% if subject.paper_number %} · {{ subject.paper_number_label }}: <bdi dir="ltr">{{ subject.paper_number }}</bdi>{% endif %}</div>
  <div class="fd-stats"><a data-jump="sec-documents" href="#sec-documents"><b>{{ doc_links|length }}</b> المستندات</a><a data-jump="sec-memos" href="#sec-memos"><b>{{ memos|length }}</b> المذكرات</a><a data-jump="sec-referrals" href="#sec-referrals"><b>{{ referrals|length }}</b> الإحالات</a><a data-jump="sec-timeline" href="#sec-timeline"><b>{{ workflow_stages|length|add:activity_logs.count }}</b> مراحل وسجل النشاط</a></div>
+ <div class="fd-grid">
+  <div class="fd-item"><span>المسؤول الحالي</span><b>{{ fd_holder }}</b></div>
+  <div class="fd-item"><span>نوع المعاملة</span><b>{{ subject.transaction_type.name }}</b></div>
+  <div class="fd-item"><span>الاستحقاق</span><b class="num{% if subject.is_overdue %} fd-late{% endif %}">{{ subject.due_date|date:"Y-m-d"|default:"—" }}</b></div>
+  <div class="fd-item"><span>الأولوية / السرية</span><b>{{ subject.priority.name }} · {{ subject.confidentiality.name }}</b></div>
+  <div class="fd-item"><span>الاتجاه</span><b>{% if subject.direction == "OUT" %}صادر{% elif subject.direction == "IN" %}وارد{% else %}داخلي{% endif %}</b></div>
+  {% if subject.origin_unit or subject.origin_external %}<div class="fd-item"><span>{% if subject.direction == "OUT" %}الصادر إلى{% else %}الوارد من{% endif %}</span><b>{% if subject.origin_unit %}{{ subject.origin_unit.name }}{% else %}{{ subject.origin_external.name }}{% endif %}</b></div>{% endif %}
+  <div class="fd-item"><span>{{ subject.paper_number_label }}</span><b>{{ subject.paper_number|default:"—" }}</b></div>
+  {% if subject.received_date or subject.sent_date %}<div class="fd-item"><span>{% if subject.direction == "OUT" %}تاريخ الإرسال{% else %}تاريخ الاستلام{% endif %}</span><b class="num">{{ subject.sent_date|default:subject.received_date|date:"Y-m-d" }}</b></div>{% endif %}
+  {% if subject.signer_name %}<div class="fd-item"><span>الموقّع</span><b>{{ subject.signer_name }}</b></div>{% endif %}
+  {% if subject.applicant_name %}<div class="fd-item"><span>مقدم الطلب / المعني</span><b>{{ subject.applicant_name }}</b></div>{% endif %}
+  <div class="fd-item"><span>القطاع / الوحدة</span><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>
+  <div class="fd-item"><span>تاريخ التسجيل</span><b class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</b></div>
+  <div class="fd-item"><span>سجّله</span><b>{{ subject.created_by.get_full_name|default:subject.created_by.username }}</b></div>
+  {% if subject.closure_outcome or subject.closure_notes %}<div class="fd-item"><span>{% if subject.status != 'CLOSED' %}نتيجة الإغلاق السابق{% else %}نتيجة الإغلاق{% endif %}</span><b>{{ subject.closure_outcome|default:"—" }}</b></div><div class="fd-item"><span>{% if subject.status != 'CLOSED' %}مبرر الإغلاق السابق{% else %}مبرر الإغلاق{% endif %}</span><b>{{ subject.closure_notes|default:"—" }}</b></div>{% endif %}
+ </div>
+ {% if subject.description %}<p class="fd-desc">{{ subject.description }}</p>{% endif %}
 </section>
 
 
@@ -79,13 +96,10 @@
 
   </div>
   <section class="panel gh-side od-detail" id="sec-stages"><div class="panel-b">
-  <div class="sd-side-sec"><small>المسؤول الحالي</small><b>{{ subject.current_owner|default:"—" }}</b></div>
   <div class="sd-side-sec"><small>المرحلة <span class="num">{% for st in workflow_steps %}{% if st.current %}{{ st.id }}{% endif %}{% endfor %}</span> من <span class="num">{{ workflow_steps|length }}</span></small>
   <div class="sd-bar" aria-hidden="true">{% for st in workflow_steps %}<i class="{% if st.done %}done{% elif st.current %}now{% endif %}"></i>{% endfor %}</div>
   <div class="steps">{% for st in workflow_steps %}<div class="step {% if st.done %}done{% endif %} {% if st.current %}now{% endif %}"><i>{% if st.done %}✓{% else %}{{ st.id }}{% endif %}</i><span>{{ st.title }}</span></div>{% endfor %}</div></div>
   <div class="case-meta">
-    <div><small>الاستحقاق</small><b class="num" {% if subject.is_overdue %}style="color:var(--bad)"{% endif %}>{{ subject.due_date|date:"Y-m-d"|default:"غير محدد" }}</b>{% if subject.is_overdue %}<span class="sd-od">متأخر</span>{% endif %}</div>
-    <div><small>الأولوية / السرية</small><b>{{ subject.priority.name }} · {{ subject.confidentiality.name }}</b></div>
     <div data-sd-people hidden><small>شاركوا في النشاط</small><span class="sd-people"></span></div>
     <div><small>الارتباطات</small><b class="sd-links">{{ doc_links|length }} مستند · {{ referrals|length }} إحالة · {{ memos|length }} مذكرة</b></div>
     <div class="sd-full"><details><summary>بيانات المعاملة الكاملة</summary><div class="sd-full-b">
