@@ -62,7 +62,23 @@
   }
   document.querySelectorAll('input[type=file][data-lite-thumbs]').forEach(function (inp) {
     var box = document.createElement('div'); box.className = 'th-list';
-    inp.parentNode.appendChild(box);
+    var lab = inp.parentNode;
+    /* نفس بنية حقل الملف في النظام (ox_select.js): زر بنص رمادي وأيقونة رفع، ويُبنى هنا أيضا لنوافذ lite التي لا يشملها */
+    var t = null;
+    if (!inp.dataset.oxf) {
+      inp.dataset.oxf = '1';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'oxs-btn oxf-btn oxs-empty';
+      b.innerHTML = '<span class="oxs-t">ارفع ملفك</span><span class="oxs-ar oxf-ic">⬆</span>';
+      inp.classList.add('oxs-native'); inp.tabIndex = -1;
+      var w = document.createElement('span'); w.className = 'oxs';
+      lab.insertBefore(w, inp); w.appendChild(inp); w.appendChild(b);
+      b.addEventListener('click', function (e) { e.stopPropagation(); inp.click(); });
+      t = b.querySelector('.oxs-t');
+      var upd = function () { var n = inp.files ? inp.files.length : 0; t.textContent = n === 0 ? 'ارفع ملفك' : (n === 1 ? inp.files[0].name : n + ' ملفات'); b.classList.toggle('oxs-empty', n === 0); };
+      inp.addEventListener('change', upd); inp.addEventListener('input', upd);
+    }
+    lab.classList.add('up-field');
+    lab.appendChild(box);
     var tries = 0;
     function run() { if (!inp.files || !inp.files.length) { if (inp.value && tries++ < 10) setTimeout(run, 150); else render(inp, box); return; } tries = 0; render(inp, box); }
     inp.addEventListener('change', run); inp.addEventListener('input', run);
