@@ -16,3 +16,42 @@
 .fu-link{color:var(--ox-brand);font-weight:var(--ox-fw-medium);cursor:pointer}
 tr[data-href]{cursor:pointer}
 tr[data-href]:hover .fu-link{text-decoration:underline}
+
+/* شاشة الموضوع في المتابعة الإدارية: لوحة تفاصيل + سجل نشاط جانبي */
+.fd{font-family:"OxTajawal","Tajawal",sans-serif;font-size:13px;color:#212529;display:flex;gap:16px;align-items:flex-start;padding:16px}
+.fd-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.fd-panel{background:#fff;border:1px solid #e9ecef;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.fd-act{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px}
+.fd-act-title{display:flex;align-items:center;gap:6px;color:#714B67;font-weight:var(--ox-fw-bold)}
+.fd-act-desc{color:#6c757d;margin-top:6px;line-height:1.5}
+.fd-act-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.fd-body{padding:20px}
+.fd-title{text-align:center;margin:0 0 12px;font-size:18px;color:#212529}
+.fd-badges{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.fd-stats{display:flex;justify-content:center;flex-wrap:wrap;background:#f9f9fb;border:1px solid #e9ecef;border-radius:6px;padding:10px 0;margin-bottom:16px}
+.fd-stats>div{padding:0 20px;color:#444;border-inline-start:1px solid #e9ecef}
+.fd-stats>div:first-child{border-inline-start:0}.fd-stats b{font-size:16px;color:#212529;margin-inline-end:4px}
+.fd-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.fd-item{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed #e9ecef}
+.fd-item span{color:#6c757d}.fd-item b{font-weight:500;text-align:end}.fd-late{color:#dc3545}
+.fd-desc{margin:16px 0 0;line-height:1.7;color:#444}
+.fd-h{margin:24px 0 8px;color:#714B67}
+.fd-side{width:380px;flex:none;background:#fff;border:1px solid #e9ecef;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.05);display:flex;flex-direction:column;max-height:calc(100vh - 110px);position:sticky;top:12px}
+.fd-side-top{padding:12px;border-bottom:1px solid #e9ecef;display:flex;flex-direction:column;gap:10px}
+.fd-side-top .in{width:100%}
+.fd-chips{display:flex;gap:6px;flex-wrap:wrap}
+.fd-chips button{border:1px solid #e9ecef;background:#fff;color:#444;border-radius:12px;padding:3px 12px;cursor:pointer;font:inherit}
+.fd-chips button.on{background:#714B67;border-color:#714B67;color:#fff}
+.fd-tl{overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:14px}
+.fd-ev{display:flex;gap:10px}.fd-ev[hidden]{display:none}
+.fd-dot{flex:none;width:10px;height:10px;border-radius:50%;background:#714B67;margin-top:6px}
+.fd-ev time{display:block;font-size:11px;color:#6c757d}
+.fd-ev-what{margin-top:2px;line-height:1.5}.fd-ev-who{color:#6c757d;font-size:11px}
+.fd-ev p{margin:4px 0 0;color:#444}.fd-ev-file{color:#007bff;font-size:11px}
+@media (max-width:1100px){.fd{flex-direction:column}.fd-side{width:100%;position:static;max-height:520px}.fd-grid{grid-template-columns:1fr}}
+body.fd-page{background:#f9f9fb}
+body.fd-page .ox-navbar,body.fd-page header.top{background:#8c6b82 !important}
+.fd .btn{font-family:inherit;font-size:12px;font-weight:500;border:1px solid #ced4da;border-radius:4px;background:#fff;color:#212529}
+.fd .btn.primary{background:#714B67;border-color:#714B67;color:#fff}
+.fd .in{font-family:inherit;font-size:12px;border:1px solid #ced4da;border-radius:4px;background:#fff}
+.fd .pill,.fd .tag{font-family:inherit}
