@@ -116,3 +116,9 @@ class SpecialistStepBar(TestCase):
         for txt in ("إنهاء خطوتي", "رفض وإرجاع", 'value="receive_only"', f"/workflow/referrals/{rc.id}/respond/"):
             self.assertIn(txt, page)
         self.assertIn('id="action-specialist-return"', page)
+
+        menu = page.split("data-specialist-action-select>")[1].split("</select>")[0]
+        self.assertNotIn('value="receive"', menu)
+        self.assertNotIn('value="return"', menu)
+        self.assertNotIn("إرجاع للمحيل", menu)
+        self.assertIn('value="suspension"', menu)
