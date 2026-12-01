@@ -2,31 +2,54 @@
 {% block title %}{{ subject.internal_number }}{% endblock %}
 {% block heading %}<span class="crumb"><a href="{% url 'followup:list' %}">الموضوعات</a> /</span> <bdi dir="ltr">{{ subject.internal_number }}</bdi>{% endblock %}
 {% block content %}
-<div class="od-sheet"><section class="panel case-h sd-head">
- <div class="row between wrap sd-head-top"><h2>{{ subject.title }}</h2><div class="row wrap gap-s">
+<div class="fd">
+<div class="fd-main">
+<section class="fd-panel fd-act"><div class="fd-act-info">
+  <div class="fd-act-title">{% icon 'check' 'sm' %} {% if my_steps %}خطوتك الآن{% elif finished %}الموضوع {{ subject.get_status_display }}{% else %}الخطوة التالية{% endif %}</div>
+  <div class="fd-act-desc">{% if my_steps %}الموضوع عندك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط أسفل.{% elif finished %}لا إجراءات مطلوبة. يمكن إعادة فتحه عند الحاجة.{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
+ <div class="fd-act-btns">
   {% if can_refer %}<button class="btn primary sm" type="button" data-lite-open="dlg-refer">إحالة</button>{% endif %}
+  {% if can_upload %}<button class="btn sm" type="button" data-lite-open="dlg-upload">{% icon 'plus' 'sm' %} رفع مستند</button>{% endif %}
   {% if can_close %}<button class="btn sm" type="button" data-lite-open="dlg-close">إغلاق الموضوع</button>{% endif %}
-  {% if can_reopen %}<button class="btn sm" type="button" data-lite-open="dlg-reopen">إعادة فتح</button>{% endif %}</div></div>
- <div class="row wrap gap-s"><span class="tag code"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span><span class="pill {{ subject.status|tone }}">{{ subject.get_status_display }}</span><span class="pill warn nodot sd-tag" data-prio="{{ subject.priority.name }}">{{ subject.priority.name }}</span>{% if overdue %}<span class="sd-tag" data-prio="عاجل جداً">متأخر</span>{% endif %}</div>
- <div class="sd-head-meta muted sm"><b>{{ subject.created_by.get_full_name|default:subject.created_by.username }}</b> سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span></div></section>
+  {% if can_reopen %}<button class="btn sm" type="button" data-lite-open="dlg-reopen">إعادة فتح</button>{% endif %}
+  <a class="btn sm" href="{% url 'followup:pdf' subject.id %}" target="_blank">تصدير PDF</a></div></section>
 {% for rc in my_steps %}<section class="guide ui-guide" role="region"><div class="grow"><div class="eyebrow">{% if rc.status == 'PENDING' %}بانتظار استلامك{% else %}الموضوع عندك الآن{% endif %}</div><h3>أحاله {{ rc.referral.referred_by.get_full_name|default:rc.referral.referred_by.username }} · {{ rc.referral.get_purpose_display }}</h3>{% if rc.referral.notes %}<p>{{ rc.referral.notes }}</p>{% endif %}</div>
  <div class="acts"><form method="post" action="{% url 'followup:respond' rc.id %}" class="row wrap gap-s" style="align-items:flex-end">{% csrf_token %}
   <input class="in sm" name="response_notes" placeholder="ملاحظة (اختياري)" style="min-width:220px">
   {% if rc.status == 'PENDING' %}<button class="btn sm" name="action" value="receive_only" type="submit">استلام</button>{% endif %}
   <button class="btn primary sm" name="action" value="complete" type="submit">إنهاء خطوتي</button>
   <button class="btn sm line-bad" name="action" value="reject_return" type="submit" onclick="var r=prompt('سبب الرفض / الإرجاع (إجباري)');if(!r)return false;this.form.insertAdjacentHTML('beforeend','<input type=hidden name=reason value=\''+r.replace(/'/g,'')+'\'>')">رفض وإرجاع</button></form></div></section>{% endfor %}
-</div>
-<div class="layout-3 gh-layout"><div class="col" style="gap:16px;min-width:0">
-<section class="panel od-detail"><div class="panel-b"><div class="sd-side-sec"><small>عند مين الآن</small><b>{{ holder }}</b></div>
- <div class="case-meta">{% if subject.direction %}<div><small>الاتجاه</small><b>{% if subject.direction == "OUT" %}صادر{% else %}وارد{% endif %}</b></div>{% endif %}{% if subject.origin_unit or subject.origin_external %}<div><small>{% if subject.direction == "OUT" %}الصادر إلى{% else %}الوارد من{% endif %}</small><b>{% if subject.origin_unit %}{{ subject.origin_unit.name }}{% else %}{{ subject.origin_external.name }}{% endif %}</b></div>{% endif %}{% if subject.paper_number %}<div><small>{{ subject.paper_number_label }}</small><b>{{ subject.paper_number }}</b></div>{% endif %}{% if subject.received_date or subject.sent_date %}<div><small>{% if subject.direction == "OUT" %}تاريخ الإرسال{% else %}تاريخ الاستلام{% endif %}</small><b class="num">{{ subject.sent_date|default:subject.received_date|date:"Y-m-d" }}</b></div>{% endif %}{% if subject.signer_name %}<div><small>الموقّع</small><b>{{ subject.signer_name }}</b></div>{% endif %}{% if subject.applicant_name %}<div><small>مقدم الطلب</small><b>{{ subject.applicant_name }}</b></div>{% endif %}<div><small>الاستحقاق</small><b class="num">{{ subject.due_date|date:"Y-m-d"|default:"—" }}</b></div><div><small>نوع الموضوع</small><b>{{ subject.transaction_type.name }}</b></div><div><small>القطاع / الوحدة</small><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>{% if subject.status == 'CLOSED' %}<div><small>نتيجة الإغلاق</small><b>{{ subject.closure_outcome|default:"—" }}</b></div><div><small>مبرر الإغلاق</small><b>{{ subject.closure_notes|default:"—" }}</b></div>{% endif %}</div>
- {% if subject.description %}<p class="mt-s">{{ subject.description }}</p>{% endif %}</div></section>
-<section class="panel" id="sec-documents"><div class="panel-h"><h3>المستندات والمرفقات</h3>{% if can_upload %}<button class="btn sm" type="button" data-lite-open="dlg-upload">{% icon 'plus' 'sm' %} رفع مستند</button>{% endif %}</div><div class="panel-b">
+
+<section class="fd-panel fd-body">
+ <h2 class="fd-title">{{ subject.title }}</h2>
+ <div class="fd-badges"><span class="tag code"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span><span class="pill {{ subject.status|tone }}">{{ subject.get_status_display }}</span><span class="pill warn nodot sd-tag" data-prio="{{ subject.priority.name }}">{{ subject.priority.name }}</span><span class="pill info nodot">{{ subject.confidentiality.name }}</span>{% if overdue %}<span class="sd-tag" data-prio="عاجل جداً">متأخر</span>{% endif %}</div>
+ <div class="fd-stats"><div><b>{{ docs|length }}</b> المستندات</div><div><b>{{ referral_count }}</b> الإحالات</div><div><b>{{ events|length }}</b> سجل النشاط</div></div>
+ <div class="fd-grid">
+  <div class="fd-item"><span>المسؤول الحالي</span><b>{{ holder }}</b></div>
+  <div class="fd-item"><span>نوع المعاملة</span><b>{{ subject.transaction_type.name }}</b></div>
+  <div class="fd-item"><span>الاستحقاق</span><b class="num{% if overdue %} fd-late{% endif %}">{{ subject.due_date|date:"Y-m-d"|default:"—" }}</b></div>
+  <div class="fd-item"><span>الأولوية / السرية</span><b>{{ subject.priority.name }} · {{ subject.confidentiality.name }}</b></div>
+  {% if subject.direction %}<div class="fd-item"><span>الاتجاه</span><b>{% if subject.direction == "OUT" %}صادر{% else %}وارد{% endif %}</b></div>{% endif %}
+  {% if subject.origin_unit or subject.origin_external %}<div class="fd-item"><span>{% if subject.direction == "OUT" %}الصادر إلى{% else %}الوارد من{% endif %}</span><b>{% if subject.origin_unit %}{{ subject.origin_unit.name }}{% else %}{{ subject.origin_external.name }}{% endif %}</b></div>{% endif %}
+  <div class="fd-item"><span>{{ subject.paper_number_label }}</span><b>{{ subject.paper_number|default:"—" }}</b></div>
+  {% if subject.received_date or subject.sent_date %}<div class="fd-item"><span>{% if subject.direction == "OUT" %}تاريخ الإرسال{% else %}تاريخ الاستلام{% endif %}</span><b class="num">{{ subject.sent_date|default:subject.received_date|date:"Y-m-d" }}</b></div>{% endif %}
+  {% if subject.signer_name %}<div class="fd-item"><span>الموقّع</span><b>{{ subject.signer_name }}</b></div>{% endif %}
+  {% if subject.applicant_name %}<div class="fd-item"><span>مقدم الطلب / المعني</span><b>{{ subject.applicant_name }}</b></div>{% endif %}
+  <div class="fd-item"><span>القطاع / الوحدة</span><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>
+  <div class="fd-item"><span>تاريخ التسجيل</span><b class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</b></div>
+  <div class="fd-item"><span>سجّله</span><b>{{ subject.created_by.get_full_name|default:subject.created_by.username }}</b></div>
+  {% if subject.status == 'CLOSED' %}<div class="fd-item"><span>نتيجة الإغلاق</span><b>{{ subject.closure_outcome|default:"—" }}</b></div><div class="fd-item"><span>مبرر الإغلاق</span><b>{{ subject.closure_notes|default:"—" }}</b></div>{% endif %}
+ </div>
+ {% if subject.description %}<p class="fd-desc">{{ subject.description }}</p>{% endif %}
+ <h3 class="fd-h" id="sec-documents">المستندات والمرفقات</h3>
  {% for d in docs %}<div class="item"><div class="ficon">{% icon 'file' %}</div><div class="grow"><h5>{{ d.doc.title }}</h5><div class="row wrap gap-s"><span class="tag code">{{ d.doc.internal_number }}</span><span class="pill info nodot">{{ d.doc.doc_type.name }}</span>{% if d.ver %}<span class="muted xs">الإصدار v{{ d.ver.version_number }}</span>{% endif %}</div>
   <div class="row gap-s wrap mt-s">{% for f in d.files %}<a class="btn sm" href="{% url 'documents:attachment_preview' f.id %}" target="_blank">معاينة: {{ f.original_filename }}</a><a class="btn sm" href="{% url 'documents:attachment_download' f.id %}">تنزيل</a>{% endfor %}</div></div></div>
- {% empty %}<p class="muted">لا توجد مستندات مرفقة بعد.</p>{% endfor %}</div></section></div>
-<div class="od-chatter"><section class="panel sd-stream"><div class="panel-h"><h3>الخط الزمني للموضوع</h3><span class="muted xs">{{ events|length }} حدث</span></div><div class="panel-b"><div class="case-chronology">
- {% for e in events %}<article class="fi activity-item chronology-item chronology-stage is-complete"><span class="chronology-marker" aria-hidden="true">✓</span><div class="fi-b"><div class="activity-heading"><span class="activity-type">{{ e.what }}</span><time class="num">{{ e.at }}</time></div><b class="chronology-route">{{ e.who }}</b>{% if e.notes %}<p>{{ e.notes }}</p>{% endif %}</div></article>
- {% empty %}<p class="muted">لا توجد أحداث.</p>{% endfor %}</div></div></section></div></div>
+ {% empty %}<p class="muted">لا توجد مستندات مرفقة بعد.</p>{% endfor %}
+</section></div>
+<aside class="fd-side"><div class="fd-side-top"><input type="search" id="fd-q" class="in" placeholder="ابحث في سجل النشاط..." aria-label="بحث في سجل النشاط">
+ <div class="fd-chips"><button type="button" class="on" data-fd-f="all">الكل {{ events|length }}</button><button type="button" data-fd-f="doc">المستندات {{ n_doc }}</button><button type="button" data-fd-f="ref">الإحالات {{ n_ref }}</button><button type="button" data-fd-f="status">الحالة {{ n_status }}</button></div></div>
+ <div class="fd-tl">{% for e in events %}<div class="fd-ev" data-fd-kind="{{ e.kind }}"><span class="fd-dot"></span><div><time class="num">{{ e.at }}</time><div class="fd-ev-what">{{ e.what }}</div><div class="fd-ev-who">{{ e.who }}</div>{% if e.notes %}<p>{{ e.notes }}</p>{% endif %}{% for f in e.files %}<a class="fd-ev-file" href="{{ f.url }}">{{ f.name }}</a> {% endfor %}</div></div>{% empty %}<p class="muted">لا توجد أحداث.</p>{% endfor %}<p class="muted fd-none" hidden>لا نتائج</p></div></aside>
+</div>
 
 {% if can_refer %}<div class="overlay" id="dlg-refer"><div class="modal sm" style="max-width:520px"><form method="post" action="{% url 'followup:refer' subject.id %}">{% csrf_token %}<div class="modal-h"><h3>إحالة الموضوع</h3><button type="button" class="iconbtn" data-lite-close>{% icon 'x' %}</button></div><div class="modal-b"><div class="form">
  <label class="fld full"><span>إحالة إلى</span><select class="in" name="target_user_id" required><option value="">—</option>{% for u in refer_targets %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}{% if u.job_display_title %} — {{ u.job_display_title }}{% endif %}</option>{% endfor %}</select></label>
@@ -42,4 +65,8 @@
  <label class="fld"><span>التصنيف</span><select class="in" name="doc_type_id">{% for d in doc_types %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
  <label class="fld"><span>الملف</span><input class="in" type="file" name="attachment_file" multiple required></label></div></div><div class="modal-f"><span class="grow"></span><button class="btn ghost" type="button" data-lite-close>إلغاء</button><button class="btn primary" type="submit">رفع</button></div></form></div></div>{% endif %}
 {% endblock %}
-{% block lite_js %}<script>document.addEventListener('click',function(e){var o=e.target.closest('[data-lite-open]');if(o){var d=document.getElementById(o.dataset.liteOpen);if(d)d.classList.add('open');return}if(e.target.closest('[data-lite-close]')){var ov=e.target.closest('.overlay');if(ov)ov.classList.remove('open')}});</script>{% endblock %}
+{% block lite_js %}<script>document.body.classList.add('fd-page');document.addEventListener('click',function(e){var o=e.target.closest('[data-lite-open]');if(o){var d=document.getElementById(o.dataset.liteOpen);if(d)d.classList.add('open');return}if(e.target.closest('[data-lite-close]')){var ov=e.target.closest('.overlay');if(ov)ov.classList.remove('open')}});
+(function(){var q=document.getElementById('fd-q'),chips=document.querySelectorAll('[data-fd-f]'),evs=document.querySelectorAll('.fd-ev'),none=document.querySelector('.fd-none'),f='all';
+function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
+function apply(){var t=nz(q.value.trim()),n=0;evs.forEach(function(e){var ok=(f==='all'||e.dataset.fdKind===f)&&(!t||nz(e.textContent).indexOf(t)>-1);e.hidden=!ok;if(ok)n++});if(none)none.hidden=n>0||!evs.length}
+q.addEventListener('input',apply);chips.forEach(function(c){c.addEventListener('click',function(){f=c.dataset.fdF;chips.forEach(function(x){x.classList.toggle('on',x===c)});apply()})})})();</script>{% endblock %}
