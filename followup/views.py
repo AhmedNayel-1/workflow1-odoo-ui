@@ -190,9 +190,8 @@ def _timeline(request, subject):
                         "what": "تغيير الحالة", "notes": lg.description.split(MANUAL_TAG, 1)[1].strip(), "files": [], "kind": "status"})
             continue
         if lg.action_type == "SUBJECT_UPDATED":
-            labels = {"title": "العنوان", "description": "الوصف", "keywords": "الكلمات المفتاحية"}
-            ch = (lg.metadata_json or {}).get("changes") or {}
-            txt = "؛ ".join(f"{labels.get(k, k)}: {(v[0] or '—')} ← {(v[1] or '—')}" for k, v in ch.items() if isinstance(v, (list, tuple)) and len(v) == 2)
+            from subjects.edit_rule import update_diff_text
+            txt = update_diff_text(lg)
             evs.append({"at": timezone.localtime(lg.created_at).strftime("%Y-%m-%d %H:%M"), "who": who, "role": "",
                         "what": "تعديل بيانات الموضوع", "notes": txt or (lg.description or ""), "files": [], "kind": "status"})
             continue
