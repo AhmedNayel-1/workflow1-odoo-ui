@@ -1,17 +1,56 @@
 {% extends "followup/base_lite.html" %}{% load ui_extras %}
 {% block title %}موضوع جديد{% endblock %}{% block heading %}موضوع جديد{% endblock %}
+{% block cp %}{% endblock %}
 {% block content %}
-<div class="page-h"><div><h2>موضوع جديد</h2><p>الرقم الداخلي يُعطى تلقائياً عند الحفظ.</p></div></div>
-<section class="panel"><form method="post" enctype="multipart/form-data" class="panel-b">{% csrf_token %}<div class="form">
-<label class="fld full"><span>العنوان</span><input class="in" name="title" required placeholder="مثال: طلب صيانة مكيفات الطابق الثاني"></label>
-<label class="fld"><span>نوع الموضوع</span><select class="in" name="transaction_type_id" required>{% for t in compose_meta.transaction_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
-<label class="fld"><span>الأولوية</span><select class="in" name="priority_id" required>{% for p in compose_meta.priorities %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
-<label class="fld"><span>القطاع</span><select class="in" id="f-sector" name="sector_id" required>{% for s in compose_meta.sectors %}<option value="{{ s.id }}" {% if s.id == compose_meta.default_sector_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
-<label class="fld"><span>الإدارة / الوحدة</span><select class="in" id="f-unit" name="org_unit_id" required>{% for u in compose_meta.org_units %}<option value="{{ u.id }}" data-sector="{{ u.sector_id }}" {% if u.id == compose_meta.default_unit_id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label>
-<label class="fld"><span>تاريخ الاستحقاق <small>(اختياري)</small></span><input class="in" type="date" name="due_date" min="{{ today_date|date:'Y-m-d' }}"></label>
-<label class="fld full"><span>الوصف والتفاصيل <small>(اختياري)</small></span><textarea class="in" name="description" rows="4"></textarea></label>
-<label class="fld"><span>إرفاق ملف <small>(اختياري)</small></span><input class="in" type="file" name="initial_attachment" multiple></label>
-<label class="fld"><span>تصنيف المرفق</span><select class="in" name="initial_doc_type_id">{% for d in compose_meta.doc_types %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
-</div><div class="row gap-s mt-s"><button class="btn primary" type="submit">حفظ الموضوع</button><a class="btn ghost" href="{% url 'followup:list' %}">إلغاء</a></div></form></section>
+<form method="post" enctype="multipart/form-data" class="nf" id="subject-form">{% csrf_token %}
+  <div class="nf-cp">
+    <div class="nf-crumb"><a href="{% url 'followup:list' %}">الموضوعات</a> <span>/</span> <b>موضوع جديد</b></div>
+    <div class="nf-actions"><button class="btn primary" type="submit">حفظ وتسجيل الموضوع</button><a class="btn" href="{% url 'followup:list' %}">تجاهل</a></div>
+  </div>
+  <div class="nf-sheet">
+    <div class="nf-statusbar"><small class="nf-hint">رقم النظام الداخلي يتولد تلقائيًا بعد الحفظ.</small></div>
+    <div class="nf-body">
+      <section class="nf-sec"><h3 class="nf-sec-h">1. الموضوع</h3>
+        <input class="nf-title" name="title" required maxlength="255" placeholder="عنوان الموضوع" aria-label="عنوان الموضوع">
+        <div class="nf-groups">
+          <div class="nf-group">
+            <label class="nf-f"><span>نوع المعاملة</span><select name="transaction_type_id" required><option value="">— اختر —</option>{% for t in compose_meta.transaction_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+            <label class="nf-f"><span>الأهمية</span><select name="priority_id" required>{% for p in compose_meta.priorities %}<option value="{{ p.id }}"{% if p.code == "NORMAL" %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+          </div>
+          <div class="nf-group">
+            <label class="nf-f"><span>القطاع</span><select class="in" id="f-sector" name="sector_id" required>{% for s in compose_meta.sectors %}<option value="{{ s.id }}" {% if s.id == compose_meta.default_sector_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+            <label class="nf-f"><span>الإدارة / الوحدة</span><select class="in" id="f-unit" name="org_unit_id" required>{% for u in compose_meta.org_units %}<option value="{{ u.id }}" data-sector="{{ u.sector_id }}" {% if u.id == compose_meta.default_unit_id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label>
+          </div>
+        </div>
+        <div class="nf-book">
+          <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-nf-tab="desc">الوصف</button><button type="button" role="tab" data-nf-tab="files">المرفقات <small>(اختياري)</small></button></div>
+          <div class="nf-pane" data-nf-pane="desc"><label class="nf-f nf-wide"><span>الوصف</span><textarea name="description" rows="3"></textarea></label></div>
+          <div class="nf-pane" data-nf-pane="files" hidden>
+            <label class="nf-f nf-wide"><span>الملف</span><input type="file" name="initial_attachment" multiple data-subject-files></label>
+            <small class="nf-hint" data-subject-file-count>لم يتم اختيار ملفات</small>
+            <label class="nf-f nf-wide"><span>تصنيف المرفق</span><select name="initial_doc_type_id">{% for d in compose_meta.doc_types %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
+          </div>
+        </div>
+      </section>
+      <section class="nf-sec"><h3 class="nf-sec-h">2. الاستحقاق</h3>
+        <div class="nf-groups"><div class="nf-group">
+          <label class="nf-f"><span>تاريخ الاستحقاق</span><input type="date" name="due_date" min="{{ today_date|date:'Y-m-d' }}"></label>
+          <small class="nf-hint">لو حددت تاريخًا يُتابَع الموضوع وتظهر تنبيهات التأخير. لو تركته فارغًا يبقى مفتوحًا بدون تنبيهات.</small>
+        </div></div>
+      </section>
+    </div>
+  </div>
+</form>
 {% endblock %}
-{% block lite_js %}<script>(function(){var s=document.getElementById('f-sector'),u=document.getElementById('f-unit');if(!s||!u)return;function f(){var first=null;[].forEach.call(u.options,function(o){var ok=o.dataset.sector===s.value;o.hidden=!ok;o.disabled=!ok;if(ok&&!first)first=o});if(u.selectedOptions[0]&&u.selectedOptions[0].disabled&&first)u.value=first.value}s.addEventListener('change',f);f()})();</script>{% endblock %}
+{% block lite_js %}<script>(function(){var s=document.getElementById('f-sector'),u=document.getElementById('f-unit');if(!s||!u)return;function f(){var first=null;[].forEach.call(u.options,function(o){var ok=o.dataset.sector===s.value;o.hidden=!ok;o.disabled=!ok;if(ok&&!first)first=o});if(u.selectedOptions[0]&&u.selectedOptions[0].disabled&&first)u.value=first.value}s.addEventListener('change',f);f()})();
+(function(){var f=document.getElementById('subject-form');
+
+document.querySelectorAll('[data-nf-tab]').forEach(function(t){t.addEventListener('click',function(){document.querySelectorAll('[data-nf-tab]').forEach(function(x){x.classList.toggle('on',x===t)});document.querySelectorAll('[data-nf-pane]').forEach(function(p){p.hidden=p.dataset.nfPane!==t.dataset.nfTab})})});
+var fi=f.querySelector('[data-subject-files]'),fc=f.querySelector('[data-subject-file-count]');
+fi.addEventListener('change',function(){fc.textContent=fi.files.length?('تم اختيار '+fi.files.length+' ملف'):'لم يتم اختيار ملفات'});
+function clr(l){if(!l)return;l.classList.remove('bad');var e=l.querySelector('.nf-err');if(e)e.remove()}
+f.addEventListener('input',function(e){clr(e.target.closest('.nf-f'));if(e.target.style)e.target.style.borderBottomColor=''});
+f.setAttribute('novalidate','');
+f.addEventListener('submit',function(ev){var first=null;f.querySelectorAll('[required]').forEach(function(i){var l=i.closest('.nf-f');var empty=!String(i.value||'').trim();clr(l);
+if(empty){if(l){l.classList.add('bad');var m=document.createElement('small');m.className='nf-err';m.textContent='هذا الحقل مطلوب';l.appendChild(m)}else{i.style.borderBottomColor='#c0392b'}if(!first)first=i}});
+if(first){ev.preventDefault();first.focus();first.scrollIntoView({block:'center'})}})})();</script>{% endblock %}
