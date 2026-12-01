@@ -4,8 +4,10 @@
   key: مفتاح ثابت يُخزَّن في صلاحيات المستخدم.
   name/icon/url_name: ما يظهر على البلاطة ورابط فتحه.
   prefixes: بادئات المسارات (مثل "/archive/") التي تتبع التطبيق وتُحجب عن غير المصرّح لهم.
+  shared: تعبيرات نمطية لمسارات مشتركة (إشعارات، محادثات، تنزيل مرفق) يسمح بها لمن يملك التطبيق.
   catch_all: التطبيق الذي يملك كل مسار لا تدّعيه بادئة تطبيق آخر (التطبيق الحالي فقط).
   default: يظهر افتراضياً لمن لم تُحدَّد له قائمة تطبيقات (False للتطبيقات الجديدة حتى يمنحها المدير).
+  launcher_check: اسم شرط إضافي لظهور البلاطة على شاشة التطبيقات (اختياري).
 """
 
 APPS = (
@@ -17,5 +19,27 @@ APPS = (
         "prefixes": (),
         "catch_all": True,
         "default": True,
+    },
+    {
+        "key": "followup",
+        "name": "متابعة إدارية",
+        "url_name": "followup:home",
+        "icon": "folder",
+        "prefixes": ("/followup/",),
+        "shared": (
+            r"^/notifications/",
+            r"^/chat/",
+            r"^/documents/attachments/\d+/(download|preview)/$",
+        ),
+        "default": False,
+    },
+    {
+        "key": "settings",
+        "name": "الإعدادات",
+        "url_name": "core:settings",
+        "icon": "cog",
+        "prefixes": ("/settings/", "/db-admin/"),
+        "default": True,
+        "launcher_check": "can_open_settings",
     },
 )
