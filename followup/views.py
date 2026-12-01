@@ -165,9 +165,26 @@ def _timeline(request, subject):
             w = e.get("what", "")
             e["kind"] = ("doc" if ("مستند" in w or "مرفق" in w or e.get("files")) else
                          "ref" if any(k in w for k in ("إحال", "استلم", "أنهى خطوت", "رُفض", "اطّلع", "سحب")) else "status")
-        return evs
     except (ValueError, KeyError):
-        return []
+        evs = []
+    from audit.models import ActivityLog
+    logs = list(ActivityLog.objects.filter(subject=subject, action_type__in=["SUBJECT_CLOSED", "SUBJECT_REOPENED"])
+                .select_related("actor_user").order_by("created_at"))
+    last_close = max((lg.id for lg in logs if lg.action_type == "SUBJECT_CLOSED"), default=None)
+    for lg in logs:
+        who = (lg.actor_user.get_full_name() or lg.actor_user.username) if lg.actor_user else "—"
+        closed = lg.action_type == "SUBJECT_CLOSED"
+        notes = lg.description or ""
+        if closed and lg.id == last_close and subject.closure_outcome:
+            notes = f"النتيجة: {subject.closure_outcome}. {notes}"
+        evs.append({"at": timezone.localtime(lg.created_at).strftime("%Y-%m-%d %H:%M"), "who": who, "role": "",
+                    "what": "إغلاق الموضوع" if closed else "إعادة فتح الموضوع", "notes": notes, "files": [], "kind": "status"})
+    for ln in SubjectDocumentLink.objects.filter(subject=subject).select_related("document", "linked_by"):
+        evs.append({"at": timezone.localtime(ln.linked_at).strftime("%Y-%m-%d %H:%M"),
+                    "who": (ln.linked_by.get_full_name() or ln.linked_by.username) if ln.linked_by else "—", "role": "",
+                    "what": f"ربط المستند ({ln.document.internal_number})", "notes": ln.document.title, "files": [], "kind": "doc"})
+    evs.sort(key=lambda e: e["at"], reverse=True)
+    return evs
 
 
 @login_required
@@ -403,6 +420,39 @@ def _report_xlsx(rows):
 
 @login_required
 def subject_pdf(request, subject_id):
-    """تصدير PDF: نفس دالة النظام الكامل بفحص الصلاحية نفسه."""
-    from subjects.views import subject_export_pdf
-    return subject_export_pdf(request, subject_id)
+    """تصدير PDF عربي (RTL بخط مضمّن). فحص الصلاحية نفسه المستخدم في النظام الكامل."""
+    from core.pdf_utils import pdf_http_response
+    from audit.services import AuditService
+    from .pdf import build_subject_pdf
+    subject = get_object_or_404(Subject.objects.select_related(
+        "transaction_type", "sector", "org_unit", "confidentiality", "priority", "current_owner", "created_by",
+        "origin_unit", "origin_external"), id=subject_id)
+    if not PermissionService.can_view_subject(request.user, subject):
+        raise PermissionDenied("غير مصرح لك بتصدير هذا الموضوع.")
+    d = {"IN": "وارد", "OUT": "صادر"}.get(subject.direction, "")
+    party = subject.origin_unit.name if subject.origin_unit else (subject.origin_external.name if subject.origin_external else "")
+    meta = [
+        ("الرقم الداخلي", subject.internal_number), ("الحالة", subject.get_status_display()),
+        ("الاتجاه", d), (("الصادر إلى" if subject.direction == "OUT" else "الوارد من"), party),
+        (subject.paper_number_label, subject.paper_number), ("مقدم الطلب / المعني", subject.applicant_name),
+        ("نوع المعاملة", subject.transaction_type.name), ("الأولوية / السرية", f"{subject.priority.name} / {subject.confidentiality.name}"),
+        ("عند مين الآن", holder_label(subject)), ("الاستحقاق", str(subject.due_date or "-")),
+        ("القطاع / الوحدة", f"{subject.sector.name} - {subject.org_unit.name}"),
+        ("تاريخ التسجيل", timezone.localtime(subject.created_at).strftime("%Y-%m-%d %H:%M")),
+    ]
+    if subject.status == S.CLOSED:
+        meta += [("نتيجة الإغلاق", subject.closure_outcome), ("مبرر الإغلاق", subject.closure_notes)]
+    events = _timeline(request, subject)
+    docs = [f"{r['doc'].internal_number}: {r['doc'].title}" for r in _document_rows(subject, request.user)]
+    sections = [
+        ("الوصف", [subject.description or "-"]),
+        ("المستندات", docs),
+        ("سجل النشاط", [f"{e['at']} | {e['who']} | {e['what']}" + (f" | {e['notes']}" if e.get("notes") else "") for e in events]),
+    ]
+    pdf = build_subject_pdf(f"{subject.internal_number} - {subject.title}", meta, sections)
+    try:
+        AuditService.log_audit(actor=request.user, action="SUBJECT_EXPORT_PDF", model_name="Subject",
+                               object_id=subject.id, after_state={"internal_number": subject.internal_number})
+    except Exception:
+        pass
+    return pdf_http_response(pdf, f"subject_{subject.internal_number}.pdf", inline=request.GET.get("inline") == "1")
