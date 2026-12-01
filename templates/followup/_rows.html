@@ -1,0 +1,11 @@
+{% load ui_extras %}<div class="tbl-wrap"><table class="tbl sl-tbl"><thead><tr><th class="w-ic"></th><th>الموضوع</th><th>الرقم</th><th>عند مين</th><th>الاستحقاق</th><th>الحالة</th><th>الوسوم</th><th>الإجراء</th></tr></thead><tbody>
+{% for r in rows %}{% with s=r.s %}<tr><td class="w-ic"><span class="sl-ic">{% icon 'folder' 'sm' %}</span></td>
+<td class="sl-title"><a class="title" href="{% url 'followup:detail' s.id %}">{{ s.title }}</a><div class="muted xs">{{ s.sector.name }} · {{ s.org_unit.name }}</div></td>
+<td class="sl-ref"><bdi dir="ltr">{{ s.internal_number }}</bdi><div class="muted xs">{{ s.transaction_type.name }}</div></td>
+<td class="sl-owner"><b>{{ r.holder }}</b></td>
+<td class="num sl-due {% if r.overdue %}is-late{% endif %}">{{ s.due_date|date:"Y-m-d"|default:"—" }}</td>
+<td><span class="pill {{ s.status|tone }}">{{ s.get_status_display }}</span></td>
+<td><div class="sl-tags"><span class="sd-tag" data-prio="{{ s.priority.name }}">{{ s.priority.name }}</span>{% if r.overdue %}<span class="sd-tag" data-prio="عاجل جداً">متأخر</span>{% endif %}</div></td>
+<td class="sl-actcell"><a class="btn sm" href="{% url 'followup:detail' s.id %}">تفاصيل</a></td></tr>{% endwith %}
+{% empty %}<tr><td colspan="8">{% include "partials/empty.html" with title="لا توجد موضوعات" text="لا يوجد ما يطابق الاختيار." icon_name="folder" %}</td></tr>{% endfor %}
+</tbody></table></div>
