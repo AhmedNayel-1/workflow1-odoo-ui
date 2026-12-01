@@ -183,3 +183,17 @@ label.fld.up-field>.oxs{flex:1 1 0;min-width:0;width:auto}label.fld.up-field{ove
 body.lite-ui .oxf-ic{font-size:0;width:18px;height:18px;flex:none;color:transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23017e84' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'/%3E%3C/svg%3E") center/contain no-repeat}
 body.lite-ui .oxs-btn.oxf-btn .oxs-t{color:#212529}body.lite-ui .oxs-btn.oxf-btn.oxs-empty .oxs-t{color:#adb5bd}
 body.lite-ui .nf-f .oxs:has(>select[data-ac]){display:none}
+
+/* شاشة الموضوع في الاتصالات الإدارية بنمط «متابعة إدارية» (نفس الوظائف) */
+body.fd-full .fd-head-full{justify-content:flex-end;padding:0 0 12px}
+body.fd-full .fd-stats a{padding:0 20px;color:#444;border-inline-start:1px solid #e9ecef;text-decoration:none;font-size:13px}
+body.fd-full .fd-stats a:first-child{border-inline-start:0}
+body.fd-full .fd-stats a b{font-size:16px;color:#212529;margin-inline-end:4px}
+body.fd-full .fd-stats a:hover{color:#714B67}
+body.fd-full .fd-act,body.fd-full .fd-body{font-family:"OxTajawal","Tajawal",sans-serif;font-size:13px;margin-bottom:12px}
+body.fd-full .fd-act .btn,body.fd-full .fd-more-it{font-family:inherit;font-size:12px;font-weight:500;border:1px solid #ced4da;border-radius:4px;background:#fff;color:#212529}
+body.fd-full .fd-act .btn.primary{background:#714B67;border-color:#714B67;color:#fff}
+body.fd-full .fd-more-it{display:block;border:0;text-decoration:none}
+body.fd-full .fd-act-info{flex:1;min-width:220px}
+body.fd-full .fd-body.sd-head{padding:20px}
+body.fd-full .fd-act form.inline{display:inline}
