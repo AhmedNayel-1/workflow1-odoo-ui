@@ -4,7 +4,7 @@
 <td class="sl-ref"><bdi dir="ltr">{{ s.internal_number }}</bdi>{% if s.paper_number %}<div class="muted xs">{{ s.paper_number_label }}: {{ s.paper_number }}</div>{% endif %}<div class="muted xs">{{ s.transaction_type.name }}</div></td>
 <td class="sl-owner"><b>{{ r.holder }}</b></td>
 <td class="num sl-due {% if r.overdue %}is-late{% endif %}">{{ s.due_date|date:"Y-m-d"|default:"—" }}</td>
-<td><span class="pill {{ s.status|tone }}">{{ s.get_status_display }}</span></td>
+<td><span class="pill {{ s.status|tone }}">{{ s.get_status_display }}</span>{% if s.status == "CLOSED" and s.closure_outcome %}<div class="muted xs sl-outcome">النتيجة: {{ s.closure_outcome }}</div>{% endif %}</td>
 <td><div class="sl-tags"><span class="sd-tag" data-prio="{{ s.priority.name }}">{{ s.priority.name }}</span>{% if r.overdue %}<span class="sd-tag" data-prio="عاجل جداً">متأخر</span>{% endif %}</div></td>
 <td class="sl-actcell"><a class="btn sm" href="{% url 'followup:detail' s.id %}">تفاصيل</a></td></tr>{% endwith %}
 {% empty %}<tr><td colspan="8">{% include "partials/empty.html" with title="لا توجد موضوعات" text="لا يوجد ما يطابق الاختيار." icon_name="folder" %}</td></tr>{% endfor %}
