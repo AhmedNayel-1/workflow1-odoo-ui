@@ -1,0 +1,15 @@
+{% extends "followup/base_lite.html" %}{% load ui_extras %}
+{% block title %}الموضوعات{% endblock %}{% block heading %}جميع الموضوعات{% endblock %}
+{% block content %}
+<div class="page-h od-list-heading od-lh"><div><h2>الموضوعات</h2><p>سجل كل المعاملات التي يسمح لك نطاق صلاحياتك برؤيتها.</p></div>{% if can_create_subject %}<a class="btn primary" href="{% url 'followup:create' %}">{% icon 'plus' %}موضوع جديد</a>{% endif %}</div>
+<section class="panel od-list-view">
+<form class="toolbar od-list-toolbar" method="get">
+ <div class="search-in" style="min-width:240px">{% icon 'search' 'sm' %}<input class="in sm" name="q" value="{{ f_q }}" placeholder="بحث بالعنوان أو الرقم…" type="search"></div>
+ <select class="in sm" name="status" style="width:auto" onchange="this.form.submit()"><option value="">كل الحالات</option>{% for k,l in buckets %}<option value="{{ k }}" {% if f_status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+ <select class="in sm" name="sector" style="width:auto" onchange="this.form.submit()"><option value="">كل القطاعات</option>{% for s in sectors %}<option value="{{ s.id }}" {% if f_sector == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+ <select class="in sm" name="who" style="width:auto" onchange="this.form.submit()"><option value="">عند مين: الكل</option><option value="me" {% if f_who == 'me' %}selected{% endif %}>عندي أنا</option></select>
+ <button class="btn sm" type="submit">بحث</button><span class="spacer"></span><span class="muted sm">{{ total }} موضوع</span></form>
+{% include "followup/_rows.html" %}
+{% if page_obj.has_other_pages %}<div class="row gap-s" style="padding:12px;justify-content:center">{% if page_obj.has_previous %}<a class="btn sm" href="?page={{ page_obj.previous_page_number }}&q={{ f_q|urlencode }}&status={{ f_status }}&sector={{ f_sector }}&who={{ f_who }}">السابق</a>{% endif %}<span class="muted sm">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="btn sm" href="?page={{ page_obj.next_page_number }}&q={{ f_q|urlencode }}&status={{ f_status }}&sector={{ f_sector }}&who={{ f_who }}">التالي</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}
