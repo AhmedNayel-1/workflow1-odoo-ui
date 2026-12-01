@@ -1,0 +1,7 @@
+{% extends "followup/base_lite.html" %}{% load ui_extras %}
+{% block title %}مهامي{% endblock %}{% block heading %}مهامي{% endblock %}
+{% block content %}
+<div class="page-h od-list-heading od-lh"><div><h2>مهامي</h2><p>الموضوعات الموجودة عندك الآن وما يحتاج متابعة.</p></div>{% if can_create_subject %}<a class="btn primary" href="{% url 'followup:create' %}">{% icon 'plus' %}موضوع جديد</a>{% endif %}</div>
+<div class="grid g4 mb"><div class="stat"><div class="lbl"><span>بانتظار الاستلام</span></div><div class="val num">{{ c_pending }}</div></div><div class="stat"><div class="lbl"><span>عندي الآن</span></div><div class="val num">{{ c_mine }}</div></div><div class="stat"><div class="lbl"><span>المتأخرة</span></div><div class="val num" {% if c_overdue %}style="color:var(--ox-danger)"{% endif %}>{{ c_overdue }}</div></div><div class="stat"><div class="lbl"><span>ما أرسلته</span></div><div class="val num">{{ c_sent }}</div></div></div>
+<section class="panel"><div class="panel-h"><h3>الموضوعات عندي الآن</h3><span class="muted xs">{{ c_mine }} موضوع</span></div>{% include "followup/_rows.html" %}</section>
+{% endblock %}
