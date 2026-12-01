@@ -1,0 +1,9 @@
+{% extends "followup/base_lite.html" %}{% load ui_extras %}
+{% block title %}صندوق الإحالات{% endblock %}{% block heading %}صندوق الإحالات{% endblock %}
+{% block content %}
+<div class="page-h"><div><h2>صندوق الإحالات</h2><p>الموضوعات المحالة إليك وتنتظر استلامك أو إنهاءك.</p></div></div>
+<section class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>الموضوع</th><th>الرقم</th><th>أحاله</th><th>الغرض</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>
+{% for rc in items %}{% with s=rc.referral.subject %}<tr><td><a class="title" href="{% url 'followup:detail' s.id %}">{{ s.title }}</a></td><td><bdi dir="ltr">{{ s.internal_number }}</bdi></td><td>{{ rc.referral.referred_by.get_full_name|default:rc.referral.referred_by.username }}</td><td>{{ rc.referral.get_purpose_display }}</td><td><span class="pill {{ rc.status|tone }}">{{ rc.get_status_display }}</span></td><td><a class="btn sm primary" href="{% url 'followup:detail' s.id %}">فتح</a></td></tr>{% endwith %}
+{% empty %}<tr><td colspan="6">{% include "partials/empty.html" with title="لا توجد إحالات عندك" text="كل ما أُحيل إليك تم التعامل معه." icon_name="inbox" %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}
