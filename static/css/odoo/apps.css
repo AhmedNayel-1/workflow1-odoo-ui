@@ -1,7 +1,12 @@
-.ox-apps{display:grid;grid-template-columns:repeat(6,var(--ox-app-col));grid-auto-rows:var(--ox-app-row);justify-content:center;padding-block:var(--ox-s5)}
-.ox-app{display:flex;flex-direction:column;align-items:center;gap:var(--ox-s3);color:var(--ox-ink);text-decoration:none}
-.ox-app-icon{display:grid;place-items:center;width:var(--ox-app-tile);height:var(--ox-app-tile);border-radius:var(--ox-app-radius);background:var(--ox-bg);box-shadow:var(--ox-shadow-tile);color:var(--ox-brand)}
+.ox-apps{display:grid;grid-template-columns:repeat(6,1fr);gap:35px 20px;max-width:1100px;margin:20px auto;padding:var(--ox-s5) 20px}
+.ox-app{display:flex;flex-direction:column;align-items:center;color:#333;text-decoration:none;transition:transform .2s ease}
+.ox-app:hover{transform:translateY(-4px)}
+.ox-app-icon{display:grid;place-items:center;width:72px;height:72px;border-radius:14px;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.06);margin-bottom:12px;color:var(--ox-brand)}
 .ox-app-icon .icon{width:var(--ox-app-icon);height:var(--ox-app-icon)}
-.ox-app:hover .ox-app-icon,.ox-app:focus-visible .ox-app-icon{box-shadow:var(--ox-shadow-pop)}
-.ox-app-name{font-size:var(--ox-fs-base);text-align:center}
-.page:has(>.ox-apps){min-height:calc(100vh - var(--ox-navbar-h));background:linear-gradient(135deg,var(--ox-grad-a),var(--ox-grad-b))}
+.ox-app:hover .ox-app-icon,.ox-app:focus-visible .ox-app-icon{box-shadow:0 6px 16px rgba(0,0,0,.10)}
+.ox-app-name{font-size:13px;font-weight:500;text-align:center;color:#4b5563}
+.page:has(>.ox-apps){min-height:calc(100vh - var(--ox-navbar-h));background-color:#f8f9fa;background-image:radial-gradient(#d1d5db 1px,transparent 1px);background-size:20px 20px}
+@media(max-width:1024px){.ox-apps{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:768px){.ox-apps{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:480px){.ox-apps{grid-template-columns:repeat(2,1fr)}}
+.ox-app[data-app="followup"] .ox-app-icon .icon,.ox-app[data-app="settings"] .ox-app-icon .icon{width:52px;height:52px;stroke:none}
