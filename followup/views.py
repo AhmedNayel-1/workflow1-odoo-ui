@@ -1,0 +1,343 @@
+"""«متابعة إدارية»: واجهة مبسطة فوق نفس بيانات وصلاحيات المنظومة الكاملة.
+
+لا منطق أعمال جديد هنا: القراءة تمر بطبقة الصلاحيات نفسها (filter_visible_subjects / can_view_subject)،
+والتنفيذ (إنشاء، إحالة، استلام/رد، رفع مستند، إغلاق) يستدعي نفس الدوال الموجودة في الشاشات الكاملة
+بنفس فحوصاتها، ثم يعيد المستخدم لصفحات هذا التطبيق.
+"""
+import json
+import re
+from collections import Counter
+from datetime import date
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from accounts.services import PermissionService
+from core.models import ConfidentialityLevel
+from documents.models import SubjectDocumentLink
+from subjects import action_access as AA
+from subjects.models import Subject
+from subjects.services import SubjectService
+from workflow.models import Referral, ReferralRecipient
+
+S = Subject.Status
+RS = ReferralRecipient.RecipientStatus
+
+# تجميع الحالات الخمس عشرة في أربع خانات للتقرير.
+BUCKETS = (
+    ("active", "قيد التنفيذ", {S.NEW, S.INCOMING, S.UNDER_REVIEW, S.IN_PROGRESS, S.AWAITING_APPROVAL,
+                               S.AWAITING_COMMITTEE, S.DECISION_ISSUED, S.DISTRIBUTING, S.FINAL_EXECUTION, S.REOPENED}),
+    ("suspended", "معلقة", {S.SUSPENDED}),
+    ("done", "منتهية", {S.COMPLETED}),
+    ("closed", "مغلقة", {S.CLOSED, S.CANCELLED, S.REJECTED}),
+)
+BUCKET_OF = {st: (key, label) for key, label, sts in BUCKETS for st in sts}
+BUCKET_TONE = {"active": "brand", "suspended": "bad", "done": "ok", "closed": "mute"}
+FINISHED = {S.CLOSED, S.COMPLETED, S.CANCELLED, S.REJECTED}
+
+
+def _name(u):
+    return (u.get_full_name() or u.username) if u else "—"
+
+
+def _base_qs(user):
+    qs = Subject.objects.select_related(
+        "transaction_type", "sector", "org_unit", "confidentiality", "priority", "current_owner"
+    ).prefetch_related("referrals__recipients__target_user", "referrals__recipients__target_unit")
+    return PermissionService.filter_visible_subjects(qs, user)
+
+
+def holder_label(subject):
+    """«عند مين» الآن: أصحاب الخطوات النشطة، وإلا المالك الحالي، وللمنتهي شرطة."""
+    if subject.status in FINISHED:
+        return "—"
+    names = []
+    for r in subject.referrals.all():
+        if r.purpose == Referral.Purpose.FOR_INFO:
+            continue
+        for rc in r.recipients.all():
+            if rc.is_active_step:
+                names.append(_name(rc.target_user) if rc.target_user_id else str(rc.target_unit))
+    return "، ".join(dict.fromkeys(names)) or _name(subject.current_owner)
+
+
+def _row(s):
+    key, label = BUCKET_OF.get(s.status, ("active", s.get_status_display()))
+    return {
+        "s": s, "holder": holder_label(s), "overdue": bool(s.due_date and s.due_date < timezone.localdate() and s.status not in FINISHED),
+        "bucket": key,
+    }
+
+
+def _my_steps(user):
+    ids = [u.id for u in AA.eff_users(user)]
+    q = Q(target_user_id__in=ids)
+    unit = getattr(user, "current_unit", None)
+    if unit is not None:
+        q |= Q(target_unit=unit, target_user__isnull=True)
+    return ReferralRecipient.objects.filter(is_active_step=True).exclude(
+        referral__purpose=Referral.Purpose.FOR_INFO).filter(q)
+
+
+@login_required
+def home(request):
+    user = request.user
+    visible = _base_qs(user)
+    steps = _my_steps(user)
+    step_subject_ids = set(steps.values_list("referral__subject_id", flat=True))
+    mine = visible.filter(Q(id__in=step_subject_ids) | Q(current_owner=user)).exclude(status__in=FINISHED).distinct()
+    rows = [_row(s) for s in mine.order_by("-created_at")[:30]]
+    today = timezone.localdate()
+    ctx = {
+        "rows": rows,
+        "c_pending": steps.filter(status=RS.PENDING).count(),
+        "c_mine": mine.count(),
+        "c_overdue": mine.filter(due_date__lt=today).count(),
+        "c_sent": Referral.objects.filter(referred_by=user).values("subject").distinct().count(),
+    }
+    return render(request, "followup/home.html", ctx)
+
+
+@login_required
+def subject_list(request):
+    qs = _base_qs(request.user)
+    f_status = request.GET.get("status") or ""
+    f_sector = request.GET.get("sector") or ""
+    f_q = (request.GET.get("q") or "").strip()
+    f_who = request.GET.get("who") or ""
+    if f_status:
+        keys = {k: sts for k, _l, sts in BUCKETS}
+        qs = qs.filter(status__in=keys[f_status]) if f_status in keys else qs.filter(status=f_status)
+    if f_sector.isdigit():
+        qs = qs.filter(sector_id=f_sector)
+    if f_q:
+        qs = qs.filter(Q(title__icontains=f_q) | Q(internal_number__icontains=f_q))
+    if f_who == "me":
+        ids = set(_my_steps(request.user).values_list("referral__subject_id", flat=True))
+        qs = qs.filter(Q(id__in=ids) | Q(current_owner=request.user))
+    page = Paginator(qs.order_by("-created_at"), 25).get_page(request.GET.get("page", 1))
+    from organization.models import Sector
+    ctx = {
+        "rows": [_row(s) for s in page.object_list], "page_obj": page, "total": page.paginator.count,
+        "f_status": f_status, "f_sector": f_sector, "f_q": f_q, "f_who": f_who,
+        "buckets": [(k, l) for k, l, _s in BUCKETS], "sectors": Sector.objects.filter(is_active=True),
+    }
+    return render(request, "followup/list.html", ctx)
+
+
+@login_required
+def inbox(request):
+    steps = _my_steps(request.user).select_related(
+        "referral__subject", "referral__referred_by").order_by("status", "-id")
+    visible_ids = set(_base_qs(request.user).values_list("id", flat=True))
+    items = [rc for rc in steps if rc.referral.subject_id in visible_ids]
+    return render(request, "followup/inbox.html", {"items": items})
+
+
+def _document_rows(subject, user):
+    rows = []
+    links = SubjectDocumentLink.objects.filter(subject=subject).select_related(
+        "document__doc_type").order_by("-id")
+    for ln in links:
+        doc = ln.document
+        if not PermissionService.can_view_document(user, doc):
+            continue
+        ver = doc.versions.order_by("-version_number").first()
+        files = list(ver.attachments.all()) if ver else []
+        rows.append({"doc": doc, "ver": ver, "files": files})
+    return rows
+
+
+def _timeline(request, subject):
+    from subjects.views import subject_timeline_json
+    resp = subject_timeline_json(request, subject.id)
+    try:
+        return list(reversed(json.loads(resp.content)["events"]))
+    except (ValueError, KeyError):
+        return []
+
+
+@login_required
+def subject_detail(request, subject_id):
+    subject = get_object_or_404(
+        Subject.objects.select_related("transaction_type", "sector", "org_unit", "confidentiality", "priority",
+                                       "current_owner", "created_by"), id=subject_id)
+    user = request.user
+    if not PermissionService.can_view_subject(user, subject):
+        raise PermissionDenied("غير مصرح لك بالوصول للموضوع.")
+    rank = subject.confidentiality.rank
+    can_act = PermissionService.can_act_on_subject(user, subject)
+    finished = subject.status in FINISHED
+    perm = lambda code: PermissionService.user_has_permission(
+        user, code, sector=subject.sector, confidentiality_rank=rank, subject=subject)
+    my_steps = list(_my_steps(user).filter(referral__subject=subject))
+    refer_targets = []
+    can_refer = False
+    if can_act and not finished and perm("REFERRAL_CREATE"):
+        try:
+            refer_targets = list(PermissionService.get_allowed_referral_targets(user, subject))
+            can_refer = bool(refer_targets)
+        except Exception:
+            can_refer = False
+    can_close = (not finished) and can_act and (
+        SubjectService.registrant_holds_unrouted(user, subject)
+        or (AA.head_level(user) and perm("SUBJECT_CLOSE")))
+    bucket_key, bucket_label = BUCKET_OF.get(subject.status, ("active", subject.get_status_display()))
+    ctx = {
+        "subject": subject, "holder": holder_label(subject), "bucket_label": bucket_label,
+        "docs": _document_rows(subject, user), "events": _timeline(request, subject),
+        "my_steps": my_steps, "refer_targets": refer_targets, "can_refer": can_refer,
+        "purposes": Referral.Purpose.choices, "can_close": can_close,
+        "can_upload": can_act and not finished and perm("DOCUMENT_CREATE"),
+        "can_reopen": subject.status == S.CLOSED and perm("SUBJECT_REOPEN"),
+        "doc_types": _doc_types(),
+        "overdue": bool(subject.due_date and subject.due_date < timezone.localdate() and not finished),
+    }
+    return render(request, "followup/detail.html", ctx)
+
+
+def _doc_types():
+    from core.models import DocumentType
+    return DocumentType.objects.filter(is_active=True)
+
+
+def _back(subject_id):
+    return redirect("followup:detail", subject_id=subject_id)
+
+
+@login_required
+@require_POST
+def refer(request, subject_id):
+    """إحالة: نفس دالة الإحالة الكاملة بنفس فحوصاتها (من يستطيع الإحالة ولمن)."""
+    from workflow.views import referral_create
+    post = request.POST.copy()
+    post["next"] = reverse("followup:detail", args=[subject_id])
+    post.setlist("target_user_ids", [post.get("target_user_id")] if post.get("target_user_id") else [])
+    post["routing_mode"] = "TOGETHER"
+    request.POST = post
+    referral_create(request, subject_id)
+    return _back(subject_id)
+
+
+@login_required
+@require_POST
+def respond(request, recipient_id):
+    """استلام / إنهاء الخطوة / رفض وإرجاع: نفس دالة الرد الكاملة."""
+    from workflow.views import referral_respond
+    rc = get_object_or_404(ReferralRecipient.objects.select_related("referral"), id=recipient_id)
+    post = request.POST.copy()
+    post["next"] = reverse("followup:detail", args=[rc.referral.subject_id])
+    request.POST = post
+    referral_respond(request, recipient_id)
+    return redirect(post["next"])
+
+
+DO_ACTIONS = {"upload_attachment", "close_subject", "reopen_subject"}
+
+
+@login_required
+@require_POST
+def subject_do(request, subject_id):
+    """رفع مستند / إغلاق / إعادة فتح: تمرّ على نفس معالج الصفحة الكاملة بنفس فحوصاتها."""
+    if request.POST.get("action") not in DO_ACTIONS:
+        raise PermissionDenied("إجراء غير مسموح.")
+    from subjects.views import subject_detail as full_detail
+    full_detail(request, subject_id)
+    return _back(subject_id)
+
+
+@login_required
+def subject_new(request):
+    if not PermissionService.can_register_subject(request.user):
+        raise PermissionDenied("تسجيل الموضوعات للرؤساء وسكرتاريتهم فقط.")
+    if request.method == "POST":
+        from subjects.views import subject_create
+        post = request.POST.copy()
+        post["compose_mode"] = "document"
+        post["status"] = S.NEW
+        conf = ConfidentialityLevel.objects.filter(is_active=True, overrides_hierarchy=False).order_by("rank").first()
+        if conf and not post.get("confidentiality_id"):
+            post["confidentiality_id"] = str(conf.id)
+        request.POST = post
+        resp = subject_create(request)
+        m = re.match(r"^/subjects/(\d+)/", getattr(resp, "url", "") or "")
+        if m:
+            return _back(int(m.group(1)))
+        return redirect("followup:create")
+    return render(request, "followup/new.html", {})
+
+
+@login_required
+def report(request):
+    """تقرير الموضوعات حسب الحالة، ونتيجة ومبرر الإغلاق للمغلقة."""
+    qs = _base_qs(request.user)
+    g = request.GET
+    d_from, d_to = g.get("date_from") or "", g.get("date_to") or ""
+    try:
+        if d_from:
+            qs = qs.filter(created_at__date__gte=date.fromisoformat(d_from))
+        if d_to:
+            qs = qs.filter(created_at__date__lte=date.fromisoformat(d_to))
+    except ValueError:
+        messages.error(request, "تاريخ غير صحيح.")
+    f_sector = g.get("sector") or ""
+    if f_sector.isdigit():
+        qs = qs.filter(sector_id=f_sector)
+    f_bucket = g.get("bucket") or ""
+    subjects = list(qs.order_by("-created_at"))
+    counts = Counter(BUCKET_OF.get(s.status, ("active", ""))[0] for s in subjects)
+    if f_bucket:
+        subjects = [s for s in subjects if BUCKET_OF.get(s.status, ("active", ""))[0] == f_bucket]
+    f_who = (g.get("who") or "").strip()
+    rows = []
+    for s in subjects:
+        key, label = BUCKET_OF.get(s.status, ("active", s.get_status_display()))
+        who = holder_label(s)
+        if f_who and f_who not in who:
+            continue
+        outcome = notes = ""
+        if key == "closed":
+            outcome = s.closure_outcome or s.get_status_display()
+            notes = s.closure_notes
+        rows.append({
+            "s": s, "status": s.get_status_display(), "tone": BUCKET_TONE[key], "who": who,
+            "unit": f"{s.sector.name} — {s.org_unit.name}", "closed_at": s.closed_at,
+            "outcome": outcome, "notes": notes,
+        })
+    outcomes = Counter(r["outcome"] for r in rows if r["outcome"])
+    if g.get("export") == "xlsx":
+        return _report_xlsx(rows)
+    from organization.models import Sector
+    ctx = {
+        "rows": rows, "buckets": [(k, l, counts.get(k, 0)) for k, l, _s in BUCKETS],
+        "outcomes": outcomes.most_common(), "sectors": Sector.objects.filter(is_active=True),
+        "q": {"date_from": d_from, "date_to": d_to, "sector": f_sector, "bucket": f_bucket, "who": f_who},
+        "export_qs": request.GET.urlencode(),
+    }
+    return render(request, "followup/report.html", ctx)
+
+
+def _report_xlsx(rows):
+    from io import BytesIO
+    from openpyxl import Workbook
+    wb = Workbook()
+    ws = wb.active
+    ws.sheet_view.rightToLeft = True
+    ws.append(["الرقم", "الموضوع", "الحالة", "القطاع / الوحدة", "عند مين", "تاريخ الإغلاق", "نتيجة الإغلاق", "مبرر الإغلاق"])
+    for r in rows:
+        ws.append([r["s"].internal_number, r["s"].title, r["status"], r["unit"], r["who"],
+                   timezone.localtime(r["closed_at"]).strftime("%Y-%m-%d") if r["closed_at"] else "",
+                   r["outcome"], r["notes"]])
+    buf = BytesIO()
+    wb.save(buf)
+    resp = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resp["Content-Disposition"] = 'attachment; filename="followup_report.xlsx"'
+    return resp
