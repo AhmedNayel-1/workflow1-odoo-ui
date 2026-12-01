@@ -24,18 +24,12 @@ def module_for_path(path: str):
     return None
 
 
-def can_open_settings(user) -> bool:
-    """شرط ظهور أيقونة الإعدادات: مدير النظام أو من يملك صلاحية إعدادات النظام أو رئيس/رئيس قطاع."""
-    if not getattr(user, "is_authenticated", False):
-        return False
-    if user.is_superuser or getattr(user, "is_system_admin", False):
-        return True
-    from accounts.services import PermissionService
-    codes = PermissionService.get_effective_role_codes(user)
-    return bool(PermissionService.user_has_permission(user, "SYSTEM_SETTINGS") or (codes & {"CHAIRMAN", "SECTOR_HEAD"}))
+def can_open_admin(user) -> bool:
+    """أيقونة «الإدارة» تظهر لمدير النظام فقط (الصفحات نفسها تحتفظ بصلاحياتها الحالية)."""
+    return bool(getattr(user, "is_authenticated", False) and (user.is_superuser or getattr(user, "is_system_admin", False)))
 
 
-LAUNCHER_CHECKS = {"can_open_settings": can_open_settings}
+LAUNCHER_CHECKS = {"can_open_admin": can_open_admin}
 
 
 def launcher_visible(user, app) -> bool:
