@@ -3,8 +3,9 @@
 {% block heading %}<span class="crumb"><a href="{% url 'followup:list' %}">الموضوعات</a> /</span> <bdi dir="ltr">{{ subject.internal_number }}</bdi>{% endblock %}
 {% block content %}
 <div class="fd-head"><div class="fd-statusbar" role="list" aria-label="حالة الموضوع">{% for st in steps %}<{% if st.code == "CLOSED" and can_close and not st.current %}button type="button" data-lite-open="dlg-close"{% else %}span{% endif %} class="fd-step{% if st.current %} on{% endif %}{% if not st.visited %} idle{% endif %}" role="listitem">{{ st.label }}{% if st.span %} <small>{{ st.span }}</small>{% endif %}</{% if st.code == "CLOSED" and can_close and not st.current %}button{% else %}span{% endif %}>{% endfor %}
- {% if status_options or steps_more or can_close or can_reopen or can_suspend or can_resume %}<div class="fd-more"><button type="button" class="fd-step fd-more-btn" aria-haspopup="true">...</button><div class="fd-more-pop" hidden>
+ {% if status_options or steps_more or can_close or can_reopen or can_suspend or can_resume or can_edit %}<div class="fd-more"><button type="button" class="fd-step fd-more-btn" aria-haspopup="true">...</button><div class="fd-more-pop" hidden>
  {% for o in status_options %}<form method="post" action="{% url 'followup:status' subject.id %}">{% csrf_token %}<input type="hidden" name="status" value="{{ o.code }}"><button type="submit" class="fd-more-it fd-opt"{% if o.blocked %} disabled title="توجد خطوات إحالة مفتوحة"{% endif %}>{{ o.label }}</button></form>{% endfor %}
+ {% if can_edit %}<button type="button" class="fd-more-it fd-opt" data-lite-open="dlg-edit">تعديل بيانات الموضوع...</button>{% endif %}
  {% if can_suspend %}<button type="button" class="fd-more-it fd-opt" data-lite-open="dlg-suspend">تعليق...</button>{% endif %}
  {% if can_resume %}<button type="button" class="fd-more-it fd-opt" data-lite-open="dlg-resume">استئناف بعد التعليق...</button>{% endif %}
  {% if can_close %}<button type="button" class="fd-more-it fd-opt" data-lite-open="dlg-close">إغلاق الموضوع...</button>{% endif %}
@@ -18,6 +19,7 @@
  <div class="fd-act-btns">
   {% if can_refer %}<button class="btn primary" type="button" data-lite-open="dlg-refer">{% icon 'share' 'sm' %} إحالة</button>{% endif %}
   {% if can_upload %}<button class="btn" type="button" data-lite-open="dlg-upload">{% icon 'upload' 'sm' %} رفع مستند</button>{% endif %}
+  {% if can_edit %}<button class="btn" type="button" data-lite-open="dlg-edit">{% icon 'edit' 'sm' %} تعديل البيانات</button>{% endif %}
   {% if can_suspend %}<button class="btn" type="button" data-lite-open="dlg-suspend">{% icon 'clock' 'sm' %} تعليق</button>{% endif %}
   {% if can_resume %}<button class="btn primary" type="button" data-lite-open="dlg-resume">{% icon 'refresh' 'sm' %} استئناف بعد التعليق</button>{% endif %}
   {% if can_close %}<button class="btn" type="button" data-lite-open="dlg-close">{% icon 'archive' 'sm' %} إغلاق الموضوع</button>{% endif %}
@@ -70,6 +72,11 @@
 {% if can_close %}<div class="overlay" id="dlg-close"><div class="modal sm" style="max-width:520px"><form method="post" action="{% url 'followup:do' subject.id %}" onsubmit="var o=this.closure_outcome;if(!o.value.trim()){o.setCustomValidity('نتيجة الإغلاق إجبارية. اكتب النتيجة قبل الإغلاق.');o.reportValidity();return false}">{% csrf_token %}<input type="hidden" name="action" value="close_subject"><div class="modal-h"><h3>إغلاق الموضوع</h3><button type="button" class="iconbtn" data-lite-close>{% icon 'x' %}</button></div><div class="modal-b"><div class="form">
  <label class="fld full"><span>نتيجة الإغلاق <small>(إجباري)</small></span><input class="in" name="closure_outcome" required oninvalid="this.setCustomValidity('نتيجة الإغلاق إجبارية. اكتب النتيجة قبل الإغلاق.')" oninput="this.setCustomValidity('')" placeholder="مثال: نُفّذ كما طُلب / تم الرد على الجهة / مرفوض"></label>
  <label class="fld full"><span>مبرر / ملاحظات الإغلاق</span><textarea class="in" name="closure_notes" rows="3"></textarea></label></div></div><div class="modal-f"><span class="grow"></span><button class="btn ghost" type="button" data-lite-close>إلغاء</button><button class="btn primary" type="submit">إغلاق الموضوع</button></div></form></div></div>{% endif %}
+{% if can_edit %}<div class="overlay" id="dlg-edit"><div class="modal sm" style="max-width:560px"><form method="post" action="{% url 'followup:do' subject.id %}">{% csrf_token %}<input type="hidden" name="action" value="update_meta"><input type="hidden" name="version_lock" value="{{ subject.version_lock }}"><div class="modal-h"><h3>تعديل بيانات الموضوع</h3><button type="button" class="iconbtn" data-lite-close>{% icon 'x' %}</button></div><div class="modal-b"><div class="form">
+ <label class="fld full"><span>العنوان</span><input class="in" name="title" value="{{ subject.title }}" required></label>
+ <label class="fld full"><span>الوصف</span><textarea class="in" name="description" rows="4">{{ subject.description }}</textarea></label>
+ <label class="fld full"><span>كلمات مفتاحية</span><input class="in" name="keywords" value="{{ subject.keywords }}"></label>
+</div></div><div class="modal-f"><button type="button" class="btn" data-lite-close>إلغاء</button><button class="btn primary" type="submit">حفظ</button></div></form></div></div>{% endif %}
 {% if can_suspend %}<div class="overlay" id="dlg-suspend"><div class="modal sm" style="max-width:520px"><form method="post" action="{% url 'followup:do' subject.id %}">{% csrf_token %}<input type="hidden" name="action" value="suspend"><div class="modal-h"><h3>تعليق الموضوع</h3><button type="button" class="iconbtn" data-lite-close>{% icon 'x' %}</button></div><div class="modal-b"><div class="form">
  <label class="fld full"><span>سبب التعليق</span><select class="in" name="reason_ref_id"><option value="">— سبب التعليق —</option>{% for r in suspension_reasons %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
  <label class="fld full"><span>المطلوب الناقص / تفاصيل السبب <small>(إجباري)</small></span><textarea class="in" name="reason_details" rows="3" required placeholder="اكتب المستندات أو البيانات الناقصة"></textarea></label>
