@@ -72,7 +72,7 @@
     if ((el = t.closest("[data-pop]"))) { e.preventDefault(); e.stopPropagation(); const p = document.getElementById(el.dataset.pop); const was = !p.hidden; $$(".pop,.ox-dropdown").forEach((x) => (x.hidden = true)); p.hidden = was; return; }
     if (!t.closest(".pop,.ox-dropdown")) $$(".pop,.ox-dropdown").forEach((x) => (x.hidden = true));
     if (t.closest("#scrim,.drawer [data-close]") && $(".rail.open")) { $(".rail").classList.remove("open"); }
-    if ((el = t.closest("[data-confirm]")) && el.tagName !== "FORM") {
+    if ((el = t.closest("[data-confirm]")) && el.tagName !== "FORM" && el.dataset.confirm) {
       if (el.dataset.ok === "1") { el.dataset.ok = ""; return; }
       if (el.closest("form") && el.closest("form").dataset.ok === "1") return;
       e.preventDefault(); e.stopImmediatePropagation();
@@ -302,7 +302,7 @@
           else { b.disabled = false; b.textContent = label; toast("تعذر الحفظ (" + r.status + "). بياناتك محفوظة، أعد المحاولة.", "danger"); }
         }).catch(() => { b.disabled = false; b.textContent = label; toast("تعذر الاتصال بالخادم. بياناتك محفوظة.", "danger"); });
       });
-      on($("#wz-file"), "change", (e) => { $("#wz-file-l").textContent = e.target.files.length ? Array.from(e.target.files).map((f) => f.name).join("، ") : "لم يتم اختيار مرفق"; });
+      on($("#wz-file"), "change", (e) => { const wl = $("#wz-file-l"); if (wl) wl.textContent = e.target.files.length ? Array.from(e.target.files).map((f) => f.name).join("، ") : "لم يتم اختيار مرفق"; });
       this.filterUnits(); this.render();
     },
   };
