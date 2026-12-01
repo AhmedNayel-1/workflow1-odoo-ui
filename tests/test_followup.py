@@ -464,3 +464,31 @@ class PdfAndCloseTests(TestCase):
         html = c.get(f"/followup/subjects/{s.id}/").content.decode()
         self.assertIn("إغلاق الموضوع", html); self.assertIn("إعادة فتح الموضوع", html)
         self.assertIn("نُفّذ", html)
+
+
+class StatusbarTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def test_steps_from_history_and_overflow(self):
+        from followup.views import _status_steps
+        from subjects.models import SubjectStatusHistory
+        s = Subject.objects.first()
+        u = User.objects.get(username="an")
+        SubjectStatusHistory.objects.filter(subject=s).delete()
+        cur = s.status
+        for a, b in (("", "NEW"), ("NEW", "IN_PROGRESS"), ("IN_PROGRESS", "UNDER_REVIEW"), ("UNDER_REVIEW", "AWAITING_APPROVAL"), ("AWAITING_APPROVAL", "COMPLETED")):
+            SubjectStatusHistory.objects.create(subject=s, from_status=a, to_status=b, changed_by=u)
+        s.status = "COMPLETED"
+        steps, more = _status_steps(s)
+        self.assertEqual(len(steps), 4)
+        self.assertTrue(more)
+        self.assertTrue(any(x["current"] for x in steps))
+        self.assertTrue(all(x["span"] for x in steps if x["visited"]))
+
+    def test_lite_pages_have_lite_ui_class(self):
+        set_modules("hr_sec", "followup")
+        c = client("hr_sec")
+        for u in ("/followup/", "/followup/subjects/", "/followup/subjects/new/", "/followup/referrals/", "/followup/reports/"):
+            self.assertIn("lite-ui", c.get(u).content.decode(), u)
