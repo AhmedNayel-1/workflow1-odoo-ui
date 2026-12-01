@@ -55,3 +55,33 @@ body.fd-page .ox-navbar,body.fd-page header.top{background:#8c6b82 !important}
 .fd .btn.primary{background:#714B67;border-color:#714B67;color:#fff}
 .fd .in{font-family:inherit;font-size:12px;border:1px solid #ced4da;border-radius:4px;background:#fff}
 .fd .pill,.fd .tag{font-family:inherit}
+
+/* مطابقة شاشة الموضوع للموك: بطاقة واحدة، شريط مراحل، أزرار عريضة، شارات بأيقونات، سجل بدوائر وبطاقات */
+.fd-tabs{display:flex;justify-content:center;flex-wrap:wrap;background:#fff;border-bottom:1px solid #e9ecef;font-family:"OxTajawal","Tajawal",sans-serif}
+.fd-tabs a{padding:14px 26px;color:#6c757d;text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+.fd-tabs a:hover{color:#714B67}.fd-tabs a.on{color:#714B67;font-weight:700;border-bottom-color:#714B67}
+.fd-card{background:#fff;border:1px solid #e9ecef;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.06);overflow:hidden}
+.fd-card .fd-panel{border:0;box-shadow:none;border-radius:0;background:transparent}
+.fd-card .fd-act{border-bottom:1px solid #e9ecef;flex-direction:column;gap:12px;padding:18px 24px}
+.fd-card .fd-act-btns{gap:10px}
+.fd .btn{padding:9px 20px;font-size:13px;border-radius:6px;display:inline-flex;align-items:center;gap:8px}
+.fd .btn.primary{box-shadow:0 1px 2px rgba(113,75,103,.35)}
+.fd .btn svg,.fd-act-title svg{width:15px;height:15px}
+.fd-card .fd-body{padding:26px 28px}
+.fd-title{font-size:22px;margin-bottom:14px}
+.fd-bd{display:inline-flex;align-items:center;gap:5px;padding:3px 12px;border-radius:14px;font-size:12px;font-weight:500;border:1px solid transparent}
+.fd-bd svg{width:12px;height:12px}
+.fd-bd-num{background:#fff;border-color:#ced4da;color:#212529}
+.fd-bd-st{background:#f1e9ef;color:#714B67}
+.fd-bd-hot{background:#fdecee;color:#c2303f;border-color:#f6c9ce}
+.fd-bd-late{background:#fdecee;color:#dc3545;border-color:#f6c9ce}
+.fd-reg{text-align:center;color:#6c757d;font-size:12px;margin:-4px 0 18px}
+.fd-stats{background:#f9f9fb}
+.fd-side{background:#f9f9fb}
+.fd-tl{position:relative;gap:16px;padding:16px}
+.fd-tl:before{content:"";position:absolute;inset-block:24px;inset-inline-start:30px;width:2px;background:#e1d6de}
+.fd-ev{gap:12px;position:relative}
+.fd-mark{flex:none;width:30px;height:30px;border-radius:50%;background:#714B67;color:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
+.fd-mark svg{width:15px;height:15px}
+.fd-ev-card{flex:1;background:#fff;border:1px solid #e9ecef;border-radius:8px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.fd-dot{display:none}
