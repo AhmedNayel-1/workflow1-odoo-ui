@@ -302,7 +302,8 @@ def subject_detail(request, subject_id):
     from core.models import SuspensionReason
     active_sus = SubjectSuspension.objects.filter(subject=subject, is_fulfilled=False).order_by("-id").first() if subject.status == S.SUSPENDED else None
     can_sus_perm = can_act and not finished and perm("SUBJECT_SUSPEND")
-    ctx = {"can_suspend": bool(can_sus_perm and subject.status != S.SUSPENDED and subject.status != S.CLOSED),
+    can_edit = bool(can_act and subject.status != S.CLOSED and perm("SUBJECT_EDIT"))
+    ctx = {"can_edit": can_edit, "can_suspend": bool(can_sus_perm and subject.status != S.SUSPENDED and subject.status != S.CLOSED),
         "can_resume": bool(can_sus_perm and active_sus), "active_sus": active_sus,
         "suspension_reasons": SuspensionReason.objects.filter(is_active=True),
         "resume_choices": [(c, dict(Subject.Status.choices)[c]) for c in (S.IN_PROGRESS, S.UNDER_REVIEW, S.AWAITING_APPROVAL, S.AWAITING_COMMITTEE)],"status_options": status_options, "steps": steps, "steps_more": steps_more,
@@ -357,7 +358,7 @@ def respond(request, recipient_id):
     return redirect(post["next"])
 
 
-DO_ACTIONS = {"upload_attachment", "close_subject", "reopen_subject", "suspend", "fulfill_suspension"}
+DO_ACTIONS = {"upload_attachment", "close_subject", "reopen_subject", "suspend", "fulfill_suspension", "update_meta"}
 
 
 @login_required
