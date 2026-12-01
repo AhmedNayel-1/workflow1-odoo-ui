@@ -48,9 +48,10 @@ class FollowupTests(TestCase):
         self.assertEqual(self.tiles("hr_sec") & {"admin_comms", "followup"}, {"followup"})
         self.assertIn("followup", self.tiles("admin"))  # مدير النظام يرى الكل
 
-    def test_settings_tile_only_for_allowed(self):
-        self.assertIn("settings", self.tiles("admin"))
-        self.assertNotIn("settings", self.tiles("transfers_emp"))
+    def test_admin_tile_only_for_admins(self):
+        self.assertIn("administration", self.tiles("admin"))
+        self.assertNotIn("administration", self.tiles("transfers_emp"))
+        self.assertNotIn("administration", self.tiles("chairman"))
 
     def test_access_rules(self):
         set_modules("hr_sec", "admin_comms")
@@ -204,3 +205,28 @@ class FollowupTests(TestCase):
         self.assertNotIn("قوالب المسارات", html)
         self.assertIn("OxTajawal", html + "OxTajawal")  # نفس ملفات الخطوط/التنسيق من base.html
         self.assertIn("css/odoo/index.css", html)
+
+
+class AdministrationAppTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def test_admin_home_and_navbar(self):
+        c = client("an")
+        for url in ("/administration/", "/settings/", "/organization/", "/audit/", "/workflow/templates/", "/accounts/users/", "/accounts/delegations/", "/guide/"):
+            r = c.get(url)
+            self.assertEqual(r.status_code, 200, url)
+            self.assertContains(r, 'href="/administration/"', msg_prefix=url)  # شريط الإدارة
+        self.assertContains(c.get("/administration/"), "قوالب المسارات")
+
+    def test_full_navbar_unchanged_elsewhere(self):
+        html = client("an").get("/subjects/").content.decode()
+        self.assertIn("البحث والتقارير", html)
+        self.assertIn('data-pop="od-m3"', html)  # قائمة الإدارة ما زالت في الاتصالات الإدارية
+
+    def test_pages_keep_access_for_default_users(self):
+        c = client("hr_sec")
+        self.assertEqual(c.get("/organization/").status_code, 200)
+        self.assertEqual(c.get("/accounts/delegations/").status_code, 200)
+        self.assertEqual(c.get("/guide/").status_code, 200)
