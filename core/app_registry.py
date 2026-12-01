@@ -24,7 +24,7 @@ APPS = (
         "key": "followup",
         "name": "متابعة إدارية",
         "url_name": "followup:home",
-        "icon": "folder",
+        "icon": "app_followup",
         "prefixes": ("/followup/",),
         "shared": (
             r"^/notifications/",
@@ -37,7 +37,7 @@ APPS = (
         "key": "settings",
         "name": "الإعدادات",
         "url_name": "core:settings",
-        "icon": "cog",
+        "icon": "app_settings",
         "prefixes": ("/settings/", "/db-admin/"),
         "default": True,
         "launcher_check": "can_open_settings",
