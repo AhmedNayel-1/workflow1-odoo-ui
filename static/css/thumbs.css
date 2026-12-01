@@ -1,0 +1,13 @@
+/* معاينة مصغّرة للملفات (طبقة مشتركة لكل التطبيق) */
+.th{width:56px;height:76px;border-radius:6px;object-fit:contain;border:1px solid #dee2e6;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);flex:none;display:block}
+.th-lg{width:140px;height:190px;padding:4px}
+.th-md{width:46px;height:62px;padding:2px}
+.th-sm{width:42px;height:56px;padding:2px;margin-inline-end:10px}
+.th-xs{width:30px;height:40px;padding:2px}
+.th-pg{object-fit:contain}
+.th-k{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;background:#8a8f94;letter-spacing:.3px;padding:0}
+.th-lg.th-k{font-size:22px}.th-md.th-k{font-size:10px}.th-sm.th-k{font-size:10px}.th-xs.th-k{font-size:8px}
+.th-pdf{background:#d9534f}.th-word{background:#2b6cb0}.th-excel{background:#2f855a}.th-ppt{background:#dd6b20}.th-zip{background:#805ad5}.th-txt{background:#718096}
+.th-list{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;width:100%;flex-basis:100%}.th-item{display:block}
+.attachment-file-main .th{margin-inline-end:10px}
+.dcard>.row:first-child>.th{margin-bottom:6px}
