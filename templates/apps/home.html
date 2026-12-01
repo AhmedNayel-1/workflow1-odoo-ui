@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui_extras %}
+{% load ui_extras static %}
 {% block title %}التطبيقات{% endblock %}
 {% block rail %}{% endblock %}
 {% block cp %}{% endblock %}
@@ -7,7 +7,7 @@
 <section class="ox-apps" aria-label="التطبيقات">
   {% for app in apps %}
   <a class="ox-app" href="{{ app.url }}" data-app="{{ app.key }}">
-    <span class="ox-app-icon">{% icon app.icon %}</span>
+    <span class="ox-app-icon">{% if app.img %}<img src="{% static app.img %}" alt="">{% else %}{% icon app.icon %}{% endif %}</span>
     <span class="ox-app-name">{{ app.name }}</span>
   </a>
   {% endfor %}
