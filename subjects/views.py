@@ -1020,7 +1020,7 @@ def subject_detail(request, subject_id: int):
     perms = {
         "can_act": can_act,
         "can_edit": __import__("subjects.edit_rule", fromlist=["x"]).creator_only_edit_ok(request.user, subject),
-        "can_refer": can_act and PermissionService.user_has_permission(request.user, "REFERRAL_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
+        "can_refer": can_act and subject.status not in {"CLOSED", "COMPLETED", "CANCELLED", "REJECTED"} and PermissionService.user_has_permission(request.user, "REFERRAL_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_task": can_act and PermissionService.user_has_permission(request.user, "TASK_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_memo": can_act and PermissionService.user_has_permission(request.user, "MEMO_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_approve": can_act and PermissionService.user_has_permission(request.user, "APPROVAL_GRANT", sector=subject.sector, confidentiality_rank=rank, subject=subject),
