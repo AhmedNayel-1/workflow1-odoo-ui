@@ -30,6 +30,7 @@ APPS = (
         "shared": (
             r"^/notifications/",
             r"^/chat/",
+            r"^/subjects/\d+/timeline-json/$",
             r"^/documents/attachments/\d+/(download|preview)/$",
         ),
         "default": False,
