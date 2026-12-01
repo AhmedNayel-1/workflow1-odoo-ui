@@ -33,3 +33,19 @@ class LiteCloseOutcome(TestCase):
         self.assertEqual(self.s.status, "CLOSED")
         html = self.c.get("/followup/subjects/?status=CLOSED").content.decode()
         self.assertIn("النتيجة: اكتمل التنفيذ", html)
+
+
+class NoCompletedShortcut(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def test_completed_not_offered_and_refused(self):
+        from followup.views import _status_options
+        set_modules("hr_sec", "followup")
+        c, s = FollowupTests().new_subject()
+        self.assertNotIn("COMPLETED", [o["code"] for o in _status_options(s.current_owner, s)])
+        c.post(f"/followup/subjects/{s.id}/status/", {"status": "COMPLETED"})
+        s.refresh_from_db()
+        self.assertNotEqual(s.status, "COMPLETED")
+        self.assertNotIn(">مكتمل<", c.get(f"/followup/subjects/{s.id}/").content.decode().split('class="fd-more"')[1].split("</form>")[0] if 'class="fd-more"' in c.get(f"/followup/subjects/{s.id}/").content.decode() else "")
