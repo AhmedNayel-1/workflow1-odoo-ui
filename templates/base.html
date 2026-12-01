@@ -24,7 +24,7 @@
     {% block rail %}{% include "partials/rail.html" %}{% endblock %}
     <div class="main">
       <header class="top ox-navbar">
-        {% include "partials/odoo_navbar.html" %}
+        {% if request.resolver_match.app_name == 'followup' %}{% include "partials/followup_navbar.html" %}{% else %}{% include "partials/odoo_navbar.html" %}{% endif %}
         <span class="ox-spacer"></span>
         <button type="button" class="ox-systray-btn" data-drawer="dr-notif" aria-label="التنبيهات">{% icon 'bell' %}<span id="notif-badge" class="ox-count" data-poll="1" {% if not unread_notifications_count and not overdue_alerts_count %}hidden{% endif %}>{{ unread_notifications_count|add:overdue_alerts_count }}</span></button>
         <button type="button" class="ox-systray-btn" data-ox-chat="toggle" aria-label="المحادثات" aria-haspopup="true">{% icon 'chat' %}<span id="chat-badge" class="ox-count" {% if not chat_unread_count %}hidden{% endif %}>{{ chat_unread_count }}</span></button>
