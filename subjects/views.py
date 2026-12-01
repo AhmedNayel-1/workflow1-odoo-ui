@@ -995,6 +995,19 @@ def subject_detail(request, subject_id: int):
     active_suspension = next((item for item in suspensions if not item.is_fulfilled), None)
     activity_logs = subject.activity_logs.select_related("actor_user", "acting_on_behalf_of").all()
     closure_blockers = SubjectService.validate_closure_requirements(subject)
+    # صورة مصغّرة لأحداث السجل التي تذكر مستندا (الربط بالرقم الداخلي، ومن المستندات المسموح للمستخدم برؤيتها فقط)
+    import re as _re
+    _att_by_no = {}
+    for _g in all_doc_groups:
+        for _lk in _g["links"]:
+            _vs = sorted(_lk.document.versions.all(), key=lambda v: v.version_number, reverse=True)
+            _a = next((x for v in _vs for x in v.attachments.all()), None)
+            if _a:
+                _att_by_no[_lk.document.internal_number] = _a
+    activity_logs_shown = list(activity_logs[:25])
+    for _lg in activity_logs_shown:
+        _m = _re.search(r"DOC-\d{4}-\d+", _lg.description or "")
+        _lg.th_att = _att_by_no.get(_m.group(0)) if _m else None
 
     can_act = PermissionService.can_act_on_subject(request.user, subject)
     rank = subject.confidentiality.rank
@@ -1268,6 +1281,7 @@ def subject_detail(request, subject_id: int):
             "subject": subject,
             "doc_links": doc_links,
             "all_doc_groups": all_doc_groups,
+            "activity_logs_shown": activity_logs_shown,
             "filtered_doc_groups": filtered_doc_groups,
             "selected_doc_type": selected_doc_type,
             "doc_types": DocumentType.objects.filter(is_active=True),
