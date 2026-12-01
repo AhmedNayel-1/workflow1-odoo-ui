@@ -108,3 +108,30 @@ class EditLogsInLite(CreatorEditRule):
         self.assertIn("تعديل بيانات الموضوع", lite)
         self.assertIn("عنوان جديد للسجل", lite)
         self.assertEqual(sum(1 for e in c.get(f"/followup/subjects/{self.s.id}/").context["events"] if e["what"] == "تعديل بيانات الموضوع"), 1)
+
+
+class DelegationAndDiff(CreatorEditRule):
+    def _delegate(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        now = timezone.now()
+        Delegation.objects.create(delegator=self.creator, delegate=self.other, delegation_type="ACTING",
+                                  allowed_actions=["SUBJECT_EDIT"], valid_from=now - timedelta(days=1), valid_to=now + timedelta(days=1))
+
+    def test_delegate_sees_button_and_can_post_in_both(self):
+        self._delegate()
+        c = client(self.other.username)
+        lite = c.get(f"/followup/subjects/{self.s.id}/").content.decode()
+        full = c.get(f"/subjects/{self.s.id}/").content.decode()
+        self.assertIn("dlg-edit", lite)
+        self.assertIn('id="action-edit"', full)
+        self.s.refresh_from_db()
+        c.post(f"/subjects/{self.s.id}/", {"action": "update_meta", "title": "بتفويض", "version_lock": self.s.version_lock})
+        self.s.refresh_from_db()
+        self.assertEqual(self.s.title, "بتفويض")
+
+    def test_full_log_shows_diff(self):
+        c = client(self.creator.username)
+        c.post(f"/subjects/{self.s.id}/", {"action": "update_meta", "title": "عنوان بعد", "version_lock": self.s.version_lock})
+        full = c.get(f"/subjects/{self.s.id}/").content.decode()
+        self.assertIn("العنوان: عنوان ← عنوان بعد", full)
