@@ -35,12 +35,12 @@ APPS = (
         "default": False,
     },
     {
-        "key": "settings",
-        "name": "الإعدادات",
-        "url_name": "core:settings",
+        "key": "administration",
+        "name": "الإدارة",
+        "url_name": "core:admin_home",
         "icon": "app_settings",
-        "prefixes": ("/settings/", "/db-admin/"),
+        "prefixes": ("/administration/", "/settings/", "/db-admin/", "/guide/", "/organization/", "/audit/", "/workflow/templates/"),
         "default": True,
-        "launcher_check": "can_open_settings",
+        "launcher_check": "can_open_admin",
     },
 )
