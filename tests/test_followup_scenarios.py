@@ -395,8 +395,8 @@ class PdfThumbWiring(Base):
         html = c.get(f"/followup/subjects/{s.id}/").content.decode()
         self.assertIn("vendor/pdfjs/pdf.min.js", html)
         self.assertIn('data-pdf="/documents/attachments/', html)
-        self.assertIn("اختر الملفات للرفع:", html)
-        self.assertIn("اختر الملفات للرفع:", c.get("/followup/subjects/new/").content.decode())
+        self.assertIn('class="fld up-field"', html)
+        self.assertIn('class="nf-f nf-wide up-field"', c.get("/followup/subjects/new/").content.decode())
 
 
 class ThumbJsRobust(TestCase):
@@ -404,5 +404,5 @@ class ThumbJsRobust(TestCase):
         import os
         from django.conf import settings
         js = open(os.path.join(settings.BASE_DIR, "static/js/lite-thumbs.js"), encoding="utf8").read()
-        for token in ("rd.onerror", "img.onerror", "naturalWidth", "new Blob", "addEventListener('input'", "setTimeout(run", "iconFor"):
+        for token in ("oxs-btn oxf-btn", "dataset.oxf", "rd.onerror", "img.onerror", "naturalWidth", "new Blob", "addEventListener('input'", "setTimeout(run", "iconFor"):
             self.assertIn(token, js)
