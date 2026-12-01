@@ -19,7 +19,7 @@
     <div class="panel-b">
       <label class="fld full"><select class="in" aria-label="اختيار الإجراء" data-specialist-action-select>
         <option value="">— اختر الإجراء —</option>
-        {% if actionable_recipient %}{% if actionable_recipient.status == "PENDING" %}<option value="receive">استلام</option>{% endif %}<option value="complete">إتمام التنفيذ</option><option value="return">إرجاع للمحيل</option>{% elif perms.can_close %}<option value="complete">إغلاق الموضوع</option>{% endif %}
+        {% if actionable_recipient %}{% if perms.can_upload_document %}<option value="complete">رفع مستند مع إتمام الرد</option>{% endif %}{% elif perms.can_close %}<option value="complete">إغلاق الموضوع</option>{% endif %}
         {% if perms.can_decide %}<option value="decision">قرار جديد</option>{% endif %}
         {% if perms.can_suspend %}<option value="suspension">{% if active_suspension %}تعليق (استئناف بعد التعليق){% else %}تعليق{% endif %}</option>{% endif %}
       </select></label>
