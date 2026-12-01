@@ -531,7 +531,7 @@ def subject_detail(request, subject_id: int):
     if request.method == "POST":
         action = request.POST.get("action")
         try:
-            if action in {"update_meta", "add_memo", "suspend", "fulfill_suspension", "close_subject", "add_annotation", "record_notice", "record_outgoing", "mark_outgoing_sent", "mark_outgoing_reply", "upload_attachment", "apply_template"} and not PermissionService.can_act_on_subject(request.user, subject):
+            if action in {"update_meta", "add_memo", "suspend", "fulfill_suspension", "close_subject", "add_annotation", "record_notice", "record_outgoing", "mark_outgoing_sent", "mark_outgoing_reply", "upload_attachment", "apply_template"} and not PermissionService.can_act_on_subject(request.user, subject) and not (action == "update_meta" and __import__("subjects.edit_rule", fromlist=["x"]).creator_only_edit_ok(request.user, subject)):
                 raise PermissionDenied("هذا الموضوع للاطلاع فقط في مستواك الحالي؛ لا يمكنك تعديل إجراءاته أو إحالات رئيس القطاع.")
 
             if action == "upload_attachment":
@@ -569,9 +569,8 @@ def subject_detail(request, subject_id: int):
                     messages.success(request, f"تم رفع وإرفاق المستند ({doc.internal_number}) تحت تصنيف «{doc_type.name}» ({len(uploaded_files)} ملف).")
 
             elif action == "update_meta":
-                if not PermissionService.user_has_permission(
-                    request.user, "SUBJECT_EDIT", sector=subject.sector, confidentiality_rank=subject.confidentiality.rank, subject=subject
-                ):
+                from subjects.edit_rule import creator_only_edit_ok
+                if not creator_only_edit_ok(request.user, subject):
                     raise PermissionDenied("ليس لديك صلاحية تعديل بيانات الموضوع.")
                 try:
                     expected_version = int(request.POST.get("version_lock", "0"))
@@ -995,12 +994,25 @@ def subject_detail(request, subject_id: int):
     active_suspension = next((item for item in suspensions if not item.is_fulfilled), None)
     activity_logs = subject.activity_logs.select_related("actor_user", "acting_on_behalf_of").all()
     closure_blockers = SubjectService.validate_closure_requirements(subject)
+    # صورة مصغّرة لأحداث السجل التي تذكر مستندا (الربط بالرقم الداخلي، ومن المستندات المسموح للمستخدم برؤيتها فقط)
+    import re as _re
+    _att_by_no = {}
+    for _g in all_doc_groups:
+        for _lk in _g["links"]:
+            _vs = sorted(_lk.document.versions.all(), key=lambda v: v.version_number, reverse=True)
+            _a = next((x for v in _vs for x in v.attachments.all()), None)
+            if _a:
+                _att_by_no[_lk.document.internal_number] = _a
+    activity_logs_shown = list(activity_logs[:25])
+    for _lg in activity_logs_shown:
+        _m = _re.search(r"DOC-\d{4}-\d+", _lg.description or "")
+        _lg.th_att = _att_by_no.get(_m.group(0)) if _m else None
 
     can_act = PermissionService.can_act_on_subject(request.user, subject)
     rank = subject.confidentiality.rank
     perms = {
         "can_act": can_act,
-        "can_edit": can_act and PermissionService.user_has_permission(request.user, "SUBJECT_EDIT", sector=subject.sector, confidentiality_rank=rank, subject=subject),
+        "can_edit": __import__("subjects.edit_rule", fromlist=["x"]).creator_only_edit_ok(request.user, subject),
         "can_refer": can_act and PermissionService.user_has_permission(request.user, "REFERRAL_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_task": can_act and PermissionService.user_has_permission(request.user, "TASK_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_memo": can_act and PermissionService.user_has_permission(request.user, "MEMO_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
@@ -1011,7 +1023,7 @@ def subject_detail(request, subject_id: int):
         "can_approve_decision": PermissionService.user_has_permission(request.user, "DECISION_APPROVE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_close": can_act and (SubjectService.registrant_holds_unrouted(request.user, subject) or AA.head_level(request.user) and PermissionService.user_has_permission(request.user, "SUBJECT_CLOSE", sector=subject.sector, confidentiality_rank=rank, subject=subject)),
         "can_exceptional_close": can_act and PermissionService.user_has_permission(request.user, "SUBJECT_EXCEPTIONAL_CLOSE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
-        "can_reopen": PermissionService.user_has_permission(request.user, "SUBJECT_REOPEN", sector=subject.sector, confidentiality_rank=rank, subject=subject),
+        "can_reopen": __import__("subjects.edit_rule", fromlist=["x"]).reopen_rule_ok(request.user, subject),
         "can_manage_access": PermissionService.user_has_permission(request.user, "PERMISSIONS_MANAGE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_upload_document": can_act and PermissionService.user_has_permission(request.user, "DOCUMENT_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
     }
@@ -1268,6 +1280,7 @@ def subject_detail(request, subject_id: int):
             "subject": subject,
             "doc_links": doc_links,
             "all_doc_groups": all_doc_groups,
+            "activity_logs_shown": activity_logs_shown,
             "filtered_doc_groups": filtered_doc_groups,
             "selected_doc_type": selected_doc_type,
             "doc_types": DocumentType.objects.filter(is_active=True),
