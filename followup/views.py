@@ -217,8 +217,8 @@ def _open_steps(subject):
 def _status_options(user, subject):
     """الحالات المتاحة للتغيير اليدوي: يتطلب حق التصرف في الموضوع، ضمن ALLOWED_TRANSITIONS، والإنهاء ممنوع مع وجود خطوات إحالة مفتوحة."""
     from subjects.services import ALLOWED_TRANSITIONS
-    if subject.status in FINISHED or not PermissionService.can_act_on_subject(user, subject):
-        return []
+    if subject.status in FINISHED or subject.status == S.SUSPENDED or not PermissionService.can_act_on_subject(user, subject):
+        return []  # المعلّق يُستأنف بنموذج الاستيفاء فقط
     blocked = _open_steps(subject) > 0
     labels = dict(Subject.Status.choices)
     allowed = ALLOWED_TRANSITIONS.get(subject.status, set())
@@ -298,7 +298,14 @@ def subject_detail(request, subject_id):
     events = _timeline(request, subject)
     steps, steps_more = _status_steps(subject)
     status_options = _status_options(user, subject)
-    ctx = {"status_options": status_options, "steps": steps, "steps_more": steps_more,
+    from subjects.models import SubjectSuspension
+    from core.models import SuspensionReason
+    active_sus = SubjectSuspension.objects.filter(subject=subject, is_fulfilled=False).order_by("-id").first() if subject.status == S.SUSPENDED else None
+    can_sus_perm = can_act and not finished and perm("SUBJECT_SUSPEND")
+    ctx = {"can_suspend": bool(can_sus_perm and subject.status != S.SUSPENDED and subject.status != S.CLOSED),
+        "can_resume": bool(can_sus_perm and active_sus), "active_sus": active_sus,
+        "suspension_reasons": SuspensionReason.objects.filter(is_active=True),
+        "resume_choices": [(c, dict(Subject.Status.choices)[c]) for c in (S.IN_PROGRESS, S.UNDER_REVIEW, S.AWAITING_APPROVAL, S.AWAITING_COMMITTEE)],"status_options": status_options, "steps": steps, "steps_more": steps_more,
         "subject": subject, "holder": holder_label(subject), "bucket_label": bucket_label,
         "docs": _document_rows(subject, user), "events": events, "finished": finished,
         "referral_count": subject.referrals.count(),
@@ -350,7 +357,7 @@ def respond(request, recipient_id):
     return redirect(post["next"])
 
 
-DO_ACTIONS = {"upload_attachment", "close_subject", "reopen_subject"}
+DO_ACTIONS = {"upload_attachment", "close_subject", "reopen_subject", "suspend", "fulfill_suspension"}
 
 
 @login_required
