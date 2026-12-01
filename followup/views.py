@@ -160,7 +160,12 @@ def _timeline(request, subject):
     from subjects.views import subject_timeline_json
     resp = subject_timeline_json(request, subject.id)
     try:
-        return list(reversed(json.loads(resp.content)["events"]))
+        evs = list(reversed(json.loads(resp.content)["events"]))
+        for e in evs:
+            w = e.get("what", "")
+            e["kind"] = ("doc" if ("مستند" in w or "مرفق" in w or e.get("files")) else
+                         "ref" if any(k in w for k in ("إحال", "استلم", "أنهى خطوت", "رُفض", "اطّلع", "سحب")) else "status")
+        return evs
     except (ValueError, KeyError):
         return []
 
@@ -191,9 +196,13 @@ def subject_detail(request, subject_id):
         SubjectService.registrant_holds_unrouted(user, subject)
         or (AA.head_level(user) and perm("SUBJECT_CLOSE")))
     bucket_key, bucket_label = BUCKET_OF.get(subject.status, ("active", subject.get_status_display()))
+    events = _timeline(request, subject)
     ctx = {
         "subject": subject, "holder": holder_label(subject), "bucket_label": bucket_label,
-        "docs": _document_rows(subject, user), "events": _timeline(request, subject),
+        "docs": _document_rows(subject, user), "events": events, "finished": finished,
+        "referral_count": subject.referrals.count(),
+        "n_doc": sum(e["kind"] == "doc" for e in events), "n_ref": sum(e["kind"] == "ref" for e in events),
+        "n_status": sum(e["kind"] == "status" for e in events),
         "my_steps": my_steps, "refer_targets": refer_targets, "can_refer": can_refer,
         "purposes": Referral.Purpose.choices, "can_close": can_close,
         "can_upload": can_act and not finished and perm("DOCUMENT_CREATE"),
@@ -390,3 +399,10 @@ def _report_xlsx(rows):
     resp = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     resp["Content-Disposition"] = 'attachment; filename="followup_report.xlsx"'
     return resp
+
+
+@login_required
+def subject_pdf(request, subject_id):
+    """تصدير PDF: نفس دالة النظام الكامل بفحص الصلاحية نفسه."""
+    from subjects.views import subject_export_pdf
+    return subject_export_pdf(request, subject_id)
