@@ -1,0 +1,17 @@
+{% extends "followup/base_lite.html" %}{% load ui_extras %}
+{% block title %}موضوع جديد{% endblock %}{% block heading %}موضوع جديد{% endblock %}
+{% block content %}
+<div class="page-h"><div><h2>موضوع جديد</h2><p>الرقم الداخلي يُعطى تلقائياً عند الحفظ.</p></div></div>
+<section class="panel"><form method="post" enctype="multipart/form-data" class="panel-b">{% csrf_token %}<div class="form">
+<label class="fld full"><span>العنوان</span><input class="in" name="title" required placeholder="مثال: طلب صيانة مكيفات الطابق الثاني"></label>
+<label class="fld"><span>نوع الموضوع</span><select class="in" name="transaction_type_id" required>{% for t in compose_meta.transaction_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+<label class="fld"><span>الأولوية</span><select class="in" name="priority_id" required>{% for p in compose_meta.priorities %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+<label class="fld"><span>القطاع</span><select class="in" id="f-sector" name="sector_id" required>{% for s in compose_meta.sectors %}<option value="{{ s.id }}" {% if s.id == compose_meta.default_sector_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+<label class="fld"><span>الإدارة / الوحدة</span><select class="in" id="f-unit" name="org_unit_id" required>{% for u in compose_meta.org_units %}<option value="{{ u.id }}" data-sector="{{ u.sector_id }}" {% if u.id == compose_meta.default_unit_id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label>
+<label class="fld"><span>تاريخ الاستحقاق <small>(اختياري)</small></span><input class="in" type="date" name="due_date" min="{{ today_date|date:'Y-m-d' }}"></label>
+<label class="fld full"><span>الوصف والتفاصيل <small>(اختياري)</small></span><textarea class="in" name="description" rows="4"></textarea></label>
+<label class="fld"><span>إرفاق ملف <small>(اختياري)</small></span><input class="in" type="file" name="initial_attachment" multiple></label>
+<label class="fld"><span>تصنيف المرفق</span><select class="in" name="initial_doc_type_id">{% for d in compose_meta.doc_types %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
+</div><div class="row gap-s mt-s"><button class="btn primary" type="submit">حفظ الموضوع</button><a class="btn ghost" href="{% url 'followup:list' %}">إلغاء</a></div></form></section>
+{% endblock %}
+{% block lite_js %}<script>(function(){var s=document.getElementById('f-sector'),u=document.getElementById('f-unit');if(!s||!u)return;function f(){var first=null;[].forEach.call(u.options,function(o){var ok=o.dataset.sector===s.value;o.hidden=!ok;o.disabled=!ok;if(ok&&!first)first=o});if(u.selectedOptions[0]&&u.selectedOptions[0].disabled&&first)u.value=first.value}s.addEventListener('change',f);f()})();</script>{% endblock %}
