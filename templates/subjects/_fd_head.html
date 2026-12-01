@@ -1,0 +1,12 @@
+{% load ui_extras %}<div class="fd-head fd-head-full"><div class="fd-statusbar" role="list" aria-label="حالة الموضوع">{% for st in fd_steps %}<span class="fd-step{% if st.current %} on{% endif %}{% if not st.visited %} idle{% endif %}" role="listitem">{{ st.label }}{% if st.span %} <small>{{ st.span }}</small>{% endif %}</span>{% endfor %}
+ <div class="fd-more"><button type="button" class="fd-step fd-more-btn" aria-haspopup="true">...</button><div class="fd-more-pop" hidden>
+ {% for o in fd_status_options %}<form method="post" action="{% url 'subjects:subject_set_status' subject.id %}">{% csrf_token %}<input type="hidden" name="status" value="{{ o.code }}"><button type="submit" class="fd-more-it fd-opt"{% if o.blocked %} disabled title="توجد خطوات إحالة مفتوحة"{% endif %}>{{ o.label }}</button></form>{% endfor %}
+ {% if subject.status != "CLOSED" %}{% if perms.can_edit %}<a class="fd-more-it fd-opt" href="#action-edit" data-open-details>تعديل بيانات الموضوع...</a>{% endif %}
+ {% if perms.can_suspend and subject.status != "SUSPENDED" %}<a class="fd-more-it fd-opt" href="#action-suspend" data-open-details>تعليق...</a>{% endif %}
+ {% if perms.can_act %}<a class="fd-more-it fd-opt" href="#action-outgoing" data-open-details>مراسلة صادرة...</a><a class="fd-more-it fd-opt" href="#action-notice" data-open-details>تسجيل إخطار...</a>{% endif %}
+ {% if actionable_recipient %}<a class="fd-more-it fd-opt" href="#action-return" data-open-details>إرجاع الموضوع للمحيل...</a>{% endif %}
+ {% if perms.can_close %}<a class="fd-more-it fd-opt" href="#action-close" data-open-details>إغلاق الموضوع...</a>{% endif %}
+ {% else %}{% if perms.can_reopen %}<a class="fd-more-it fd-opt" href="#action-reopen" data-open-details>إعادة فتح...</a>{% endif %}{% if perms.can_manage_access %}<a class="fd-more-it fd-opt" href="#action-access" data-open-details>منح / منع صلاحية اطلاع...</a>{% endif %}{% endif %}
+ {% if active_suspension and perms.can_suspend %}<a class="fd-more-it fd-opt" href="#action-resume" data-open-details>استئناف بعد التعليق...</a>{% endif %}
+ {% if perms.can_act and referrals and reassign_candidates %}<a class="fd-more-it fd-opt" href="#action-reassign" data-open-details>إعادة تكليف مستلم إحالة...</a>{% endif %}
+ </div></div></div></div>
