@@ -532,7 +532,7 @@ def subject_detail(request, subject_id: int):
     if request.method == "POST":
         action = request.POST.get("action")
         try:
-            if action in {"update_meta", "add_memo", "suspend", "fulfill_suspension", "close_subject", "add_annotation", "record_notice", "record_outgoing", "mark_outgoing_sent", "mark_outgoing_reply", "upload_attachment", "apply_template"} and not PermissionService.can_act_on_subject(request.user, subject) and not (action == "update_meta" and __import__("subjects.edit_rule", fromlist=["x"]).creator_only_edit_ok(request.user, subject)):
+            if action in {"update_meta", "add_memo", "suspend", "fulfill_suspension", "close_subject", "add_annotation", "record_notice", "record_outgoing", "mark_outgoing_sent", "mark_outgoing_reply", "upload_attachment", "apply_template"} and not PermissionService.can_act_on_subject(request.user, subject) and not (action == "update_meta" and __import__("subjects.edit_rule", fromlist=["x"]).creator_only_edit_ok(request.user, subject)) and not (action == "fulfill_suspension" and __import__("subjects.edit_rule", fromlist=["x"]).resume_rule_ok(request.user, subject)):
                 raise PermissionDenied("هذا الموضوع للاطلاع فقط في مستواك الحالي؛ لا يمكنك تعديل إجراءاته أو إحالات رئيس القطاع.")
 
             if action == "upload_attachment":
@@ -831,6 +831,8 @@ def subject_detail(request, subject_id: int):
                 messages.warning(request, "تم تعليق الموضوع لحين استيفاء المطلوب.")
 
             elif action == "fulfill_suspension":
+                if not __import__("subjects.edit_rule", fromlist=["x"]).resume_rule_ok(request.user, subject):
+                    raise PermissionDenied("الاستئناف للموظف صاحب الموضوع أو مشرفه أو مديره أو سكرتاريتهم.")
                 suspension = get_object_or_404(SubjectSuspension, id=request.POST.get("suspension_id"), subject=subject)
                 fulfillment_notes = request.POST.get("fulfillment_notes", "").strip() or "تم استيفاء المطلوب واستئناف العمل"
                 resume_status = request.POST.get("resume_status") or Subject.Status.IN_PROGRESS
@@ -1024,6 +1026,7 @@ def subject_detail(request, subject_id: int):
         "can_memo": can_act and PermissionService.user_has_permission(request.user, "MEMO_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_approve": can_act and PermissionService.user_has_permission(request.user, "APPROVAL_GRANT", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_annotate": can_act and PermissionService.user_has_permission(request.user, "ANNOTATION_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
+        "can_resume": __import__("subjects.edit_rule", fromlist=["x"]).resume_rule_ok(request.user, subject),
         "can_suspend": can_act and PermissionService.user_has_permission(request.user, "SUBJECT_SUSPEND", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_decide": can_act and PermissionService.user_has_permission(request.user, "DECISION_CREATE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
         "can_approve_decision": PermissionService.user_has_permission(request.user, "DECISION_APPROVE", sector=subject.sector, confidentiality_rank=rank, subject=subject),
