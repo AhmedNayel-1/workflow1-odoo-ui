@@ -582,9 +582,8 @@ class SubjectService:
     def reopen_subject(*, subject: Subject, user, reason: str) -> Subject:
         if subject.status != Subject.Status.CLOSED:
             raise ValidationError("لا يمكن إعادة فتح موضوع غير مغلق.")
-        if not PermissionService.user_has_permission(
-            user, "SUBJECT_REOPEN", sector=subject.sector, subject=subject
-        ):
+        from subjects.edit_rule import reopen_rule_ok
+        if not reopen_rule_ok(user, subject):
             raise PermissionDenied("ليس لديك صلاحية إعادة فتح الموضوعات المغلقة.")
         if not reason.strip():
             raise ValidationError("يجب تسجيل سبب إعادة الفتح.")
