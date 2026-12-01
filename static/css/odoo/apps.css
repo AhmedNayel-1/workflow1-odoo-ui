@@ -160,9 +160,15 @@ body.lite-ui .ox-app-name{font-family:inherit}
 
 .fd-more-pop form{margin:0}.fd-opt{display:block;width:100%;text-align:start;background:none;border:0;font:inherit;cursor:pointer;color:inherit}.fd-opt:disabled{color:#a3a8ad;cursor:not-allowed}.fd-opt:disabled:hover{background:none}.fd-more-sep{font-size:11px;color:#8a8f94;padding:6px 14px 2px;border-top:1px solid #eee;margin-top:4px}
 
-.th{width:44px;height:44px;border-radius:8px;object-fit:cover;border:1px solid #e9ecef;background:#f9f9fb;flex:none}
-.th-k{display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;background:#8a8f94;letter-spacing:.3px}
+.th{width:56px;height:76px;border-radius:6px;object-fit:contain;border:1px solid #dee2e6;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);flex:none;display:block}
+.th-lg{width:140px;height:190px;padding:4px}
+.th-pg{object-fit:contain}
+.th-k{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;background:#8a8f94;letter-spacing:.3px;padding:0}
+.th-lg.th-k{font-size:22px}
 .th-pdf{background:#d9534f}.th-word{background:#2b6cb0}.th-excel{background:#2f855a}.th-ppt{background:#dd6b20}.th-zip{background:#805ad5}.th-txt{background:#718096}
-.fd-file{display:flex;gap:10px;align-items:center;margin-top:8px}.fd-file .th{width:56px;height:56px}.fd-thumb{display:inline-flex;text-decoration:none}.fd-file-i{display:flex;flex-direction:column;gap:4px;min-width:0}
-.fd-ev-file{display:inline-flex;align-items:center;gap:6px;margin-top:4px;text-decoration:none}.fd-ev-file .th{width:32px;height:32px;font-size:9px}
-.th-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.th-item{display:flex;align-items:center;gap:6px;max-width:100%}.th-name{font-size:11px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
+.fd-file{display:flex;gap:12px;align-items:flex-start;margin-top:10px}.fd-thumb{display:inline-flex;text-decoration:none}.fd-file-i{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fd-ev-file{display:inline-flex;align-items:center;gap:6px;margin-top:4px;text-decoration:none}.fd-ev-file .th{width:34px;height:46px;font-size:9px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.th-list{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.th-item{display:block}
+.fd-up-l{font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.th-list{width:100%;align-self:stretch;flex-direction:row}
+.th-list{grid-column:1/-1}
