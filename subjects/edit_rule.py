@@ -28,6 +28,35 @@ def reopen_rule_ok(user, subject):
     return user.id in {subject.closed_by_id, subject.created_by_id} - {None}
 
 
+RESUME_ROLES = {"SUPERVISOR", "GENERAL_MANAGER", "SECTOR_HEAD", "CHAIRMAN", "SECRETARIAT"}
+
+
+def resume_rule_ok(user, subject):
+    """استئناف موضوع معلّق (قرار أحمد): الموظف صاحب الموضوع، أو مشرفه المباشر (نفس وحدته)، أو أي مدير أعلى منه في الهرم،
+    أو سكرتارية أيٍّ منهم (مفوَّض بصلاحية الإحالة). مع بقاء صلاحية SUBJECT_SUSPEND."""
+    from accounts.services import PermissionService
+    from subjects.action_access import eff_users
+    if not getattr(user, "is_authenticated", False) or not user.is_active:
+        return False
+    if getattr(user, "is_superuser", False) or getattr(user, "is_system_admin", False):
+        return True
+    actors = eff_users(user)  # المستخدم نفسه + من يعمل نيابة عنهم بتفويض نشط
+    rank = subject.confidentiality.rank
+    if not any(PermissionService.user_has_permission(u, "SUBJECT_SUSPEND", sector=subject.sector, confidentiality_rank=rank, subject=subject) for u in actors):
+        return False
+    if PermissionService.can_act_on_subject(user, subject):
+        return True
+    holder = subject.current_owner
+    hu = getattr(holder, "current_unit", None)
+    if hu is None:
+        return False
+    for u in actors:
+        uu = getattr(u, "current_unit", None)
+        if uu is not None and (uu.id == hu.id or uu.is_ancestor_of(hu)) and PermissionService.get_effective_role_codes(u) & RESUME_ROLES:
+            return True
+    return False
+
+
 _LABELS = {"title": "العنوان", "description": "الوصف", "keywords": "الكلمات المفتاحية"}
 
 
