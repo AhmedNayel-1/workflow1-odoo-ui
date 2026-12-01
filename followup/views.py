@@ -168,11 +168,17 @@ def _timeline(request, subject):
     except (ValueError, KeyError):
         evs = []
     from audit.models import ActivityLog
-    logs = list(ActivityLog.objects.filter(subject=subject, action_type__in=["SUBJECT_CLOSED", "SUBJECT_REOPENED"])
+    logs = list(ActivityLog.objects.filter(subject=subject).filter(
+        Q(action_type__in=["SUBJECT_CLOSED", "SUBJECT_REOPENED"])
+        | Q(action_type="SUBJECT_STATUS_CHANGED", description__contains=MANUAL_TAG))
                 .select_related("actor_user").order_by("created_at"))
     last_close = max((lg.id for lg in logs if lg.action_type == "SUBJECT_CLOSED"), default=None)
     for lg in logs:
         who = (lg.actor_user.get_full_name() or lg.actor_user.username) if lg.actor_user else "—"
+        if lg.action_type == "SUBJECT_STATUS_CHANGED":
+            evs.append({"at": timezone.localtime(lg.created_at).strftime("%Y-%m-%d %H:%M"), "who": who, "role": "",
+                        "what": "تغيير الحالة", "notes": lg.description.split(MANUAL_TAG, 1)[1].strip(), "files": [], "kind": "status"})
+            continue
         closed = lg.action_type == "SUBJECT_CLOSED"
         notes = lg.description or ""
         if closed and lg.id == last_close and subject.closure_outcome:
@@ -185,6 +191,29 @@ def _timeline(request, subject):
                     "what": f"ربط المستند ({ln.document.internal_number})", "notes": ln.document.title, "files": [], "kind": "doc"})
     evs.sort(key=lambda e: e["at"], reverse=True)
     return evs
+
+
+MANUAL_TAG = "تغيير يدوي:"
+# حالات يجوز تغييرها يدويا من الشريط. الباقي له مساره الخاص (لجنة/قرار/توزيع/تعليق) أو حوار (إغلاق/إعادة فتح).
+MANUAL_TARGETS = [S.UNDER_REVIEW, S.IN_PROGRESS, S.AWAITING_APPROVAL, S.COMPLETED, S.REJECTED, S.CANCELLED]
+TERMINAL_TARGETS = {S.COMPLETED, S.REJECTED, S.CANCELLED}
+
+
+def _open_steps(subject):
+    return ReferralRecipient.objects.filter(referral__subject=subject, is_active_step=True).exclude(
+        referral__purpose=Referral.Purpose.FOR_INFO).count()
+
+
+def _status_options(user, subject):
+    """الحالات المتاحة للتغيير اليدوي: يتطلب حق التصرف في الموضوع، ضمن ALLOWED_TRANSITIONS، والإنهاء ممنوع مع وجود خطوات إحالة مفتوحة."""
+    from subjects.services import ALLOWED_TRANSITIONS
+    if subject.status in FINISHED or not PermissionService.can_act_on_subject(user, subject):
+        return []
+    blocked = _open_steps(subject) > 0
+    labels = dict(Subject.Status.choices)
+    allowed = ALLOWED_TRANSITIONS.get(subject.status, set())
+    return [{"code": c, "label": labels[c], "blocked": blocked and c in TERMINAL_TARGETS}
+            for c in MANUAL_TARGETS if c in allowed and c != subject.status]
 
 
 def _fmt_span(sec):
@@ -258,7 +287,8 @@ def subject_detail(request, subject_id):
     bucket_key, bucket_label = BUCKET_OF.get(subject.status, ("active", subject.get_status_display()))
     events = _timeline(request, subject)
     steps, steps_more = _status_steps(subject)
-    ctx = {"steps": steps, "steps_more": steps_more,
+    status_options = _status_options(user, subject)
+    ctx = {"status_options": status_options, "steps": steps, "steps_more": steps_more,
         "subject": subject, "holder": holder_label(subject), "bucket_label": bucket_label,
         "docs": _document_rows(subject, user), "events": events, "finished": finished,
         "referral_count": subject.referrals.count(),
@@ -500,3 +530,31 @@ def subject_pdf(request, subject_id):
     except Exception:
         pass
     return pdf_http_response(pdf, f"subject_{subject.internal_number}.pdf", inline=request.GET.get("inline") == "1")
+
+
+@login_required
+@require_POST
+def subject_status(request, subject_id):
+    """تغيير الحالة من الشريط: نفس transition_subject (يتحقق من الانتقال، يكتب السجل والنشاط)، بعد فحص الصلاحية وخطوات الإحالة."""
+    from django.core.exceptions import ValidationError
+    from subjects.services import transition_subject
+    subject = get_object_or_404(Subject, id=subject_id)
+    user = request.user
+    if not PermissionService.can_view_subject(user, subject):
+        raise PermissionDenied("غير مصرح لك بالوصول للموضوع.")
+    new = request.POST.get("status", "")
+    opt = next((o for o in _status_options(user, subject) if o["code"] == new), None)
+    if opt is None:
+        messages.error(request, "لا يمكنك تغيير الحالة إلى هذه الحالة.")
+        return _back(subject_id)
+    if opt["blocked"]:
+        messages.error(request, "توجد خطوات إحالة مفتوحة. أنهِها أو اسحبها أولا.")
+        return _back(subject_id)
+    old = subject.get_status_display()
+    try:
+        transition_subject(subject, new, user, f"{MANUAL_TAG} من {old} إلى {opt['label']}")
+    except ValidationError as e:
+        messages.error(request, "; ".join(e.messages))
+        return _back(subject_id)
+    messages.success(request, f"تم تغيير الحالة إلى {opt['label']}.")
+    return _back(subject_id)
