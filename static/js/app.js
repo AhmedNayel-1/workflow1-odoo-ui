@@ -302,7 +302,7 @@
           else { b.disabled = false; b.textContent = label; toast("تعذر الحفظ (" + r.status + "). بياناتك محفوظة، أعد المحاولة.", "danger"); }
         }).catch(() => { b.disabled = false; b.textContent = label; toast("تعذر الاتصال بالخادم. بياناتك محفوظة.", "danger"); });
       });
-      on($("#wz-file"), "change", (e) => { $("#wz-file-l").textContent = e.target.files.length ? Array.from(e.target.files).map((f) => f.name).join("، ") : "لم يتم اختيار مرفق"; });
+      on($("#wz-file"), "change", (e) => { const wl = $("#wz-file-l"); if (wl) wl.textContent = e.target.files.length ? Array.from(e.target.files).map((f) => f.name).join("، ") : "لم يتم اختيار مرفق"; });
       this.filterUnits(); this.render();
     },
   };
