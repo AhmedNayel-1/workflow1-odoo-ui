@@ -62,6 +62,10 @@
   }
   function setupInput(inp) {
     if (inp.dataset.thDone || inp.hidden || inp.hasAttribute('data-no-thumbs')) return; inp.dataset.thDone = '1';
+    /* ودجت الملف القديم (odoo.js: زر اختيار ملف + اسم) يُزال حتى لا يظهر حقلان */
+    inp.dataset.odFile = '1';
+    var ow = inp.parentNode;
+    if (ow && ow.classList && ow.classList.contains('od-file')) { ow.parentNode.insertBefore(inp, ow); ow.remove(); inp.classList.remove('od-file-in'); }
     var box = document.createElement('div'); box.className = 'th-list';
     var lab = inp.parentNode;
     /* نفس بنية حقل الملف في النظام (ox_select.js): زر بنص رمادي وأيقونة رفع، ويُبنى هنا أيضا لنوافذ lite التي لا يشملها */
@@ -89,24 +93,25 @@
   function scanInputs(root) { (root || document).querySelectorAll(INSEL).forEach(setupInput); }
   /* مرفقات موجودة (صفوف المرفقات، بطاقات المستندات، نتائج البحث): تُبنى من data-pv-* الموجودة أصلا */
   function existingThumb(el, cls) {
-    var name = el.dataset.pvName || '', url = el.dataset.pvUrl || '', k = kind(name);
+    var name = el.dataset.pvName || el.dataset.thName || '', url = el.dataset.pvUrl || el.dataset.thUrl || '', pk = el.dataset.pvKind || el.dataset.thKind || '', k = kind(name);
     var th;
-    if (IMG.test(name) || el.dataset.pvKind === 'image') {
+    if (IMG.test(name) || pk === 'image') {
       th = document.createElement('img'); th.className = 'th ' + cls; th.alt = name; th.loading = 'lazy'; th.src = url;
       th.onerror = function () { var i = iconFor({ name: name }); i.className = 'th th-k ' + cls + ' th-' + kind(name); swap(th, i); };
     } else {
-      th = document.createElement('span'); th.className = 'th th-k ' + cls + ' th-' + (el.dataset.pvKind === 'pdf' ? 'pdf' : k); th.title = name;
-      th.textContent = el.dataset.pvKind === 'pdf' ? 'PDF' : ext(name);
-      if (el.dataset.pvKind === 'pdf' || k === 'pdf') th.dataset.pdf = url;
+      th = document.createElement('span'); th.className = 'th th-k ' + cls + ' th-' + (pk === 'pdf' ? 'pdf' : k); th.title = name;
+      th.textContent = pk === 'pdf' ? 'PDF' : ext(name);
+      if (pk === 'pdf' || k === 'pdf') th.dataset.pdf = url;
     }
     return th;
   }
   function scanExisting(root) {
-    (root || document).querySelectorAll('[data-pv]:not([data-th-done])').forEach(function (el) {
-      if (!el.dataset.pvName) return;
+    (root || document).querySelectorAll('[data-pv]:not([data-th-done]), [data-th]:not([data-th-done])').forEach(function (el) {
+      if (!(el.dataset.pvName || el.dataset.thName)) return;
       var th, host;
       if (el.matches('.dcard')) { host = el.querySelector('.ficon'); if (!host) return; th = existingThumb(el, 'th-md'); host.parentNode.replaceChild(th, host); }
       else if (el.matches('.attachment-file-row, .document-attachment')) { host = el.querySelector('.attachment-file-main') || el.firstElementChild; if (!host) return; th = existingThumb(el, 'th-sm'); host.insertBefore(th, host.firstChild); var ic = host.querySelector('svg'); if (ic) ic.style.display = 'none'; }
+      else if (el.matches('.th-log')) { th = existingThumb(el, 'th-md'); el.insertBefore(th, el.firstChild); }
       else if (el.matches('tr')) { host = el.querySelector('td'); if (!host) return; th = existingThumb(el, 'th-xs'); th.style.float = 'inline-start'; th.style.marginInlineEnd = '10px'; host.insertBefore(th, host.firstChild); }
       else return;
       el.dataset.thDone = '1'; if (th.dataset && th.dataset.pdf) pdfFirstPage({ url: th.dataset.pdf, withCredentials: true }, th);
