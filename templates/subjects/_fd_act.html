@@ -1,0 +1,21 @@
+{% load ui_extras %}{% url 'workflow:referral_create' subject.id as ref_url %}<section class="fd-panel fd-act" aria-label="الخطوة التالية"><div class="fd-act-info">
+  <div class="fd-act-title">{% icon 'send' 'sm' %} {% if guide %}{{ guide.eyebrow }}{% else %}الخطوة التالية{% endif %}</div>
+  <div class="fd-act-desc">{% if guide %}<b>{{ guide.title }}</b> {{ guide.text }}{% endif %}</div></div>
+ <div class="fd-act-btns">
+  {% if guide %}{% include "partials/guide_act.html" with a=guide.primary cls="btn primary" %}{% endif %}
+  {% if subject.status != "CLOSED" %}
+  {% if perms.can_refer and guide.primary.href != ref_url %}<a class="btn{% if not guide %} primary{% endif %}" href="{% url 'workflow:referral_create' subject.id %}">{% icon 'share' 'sm' %} إحالة</a>{% endif %}
+  {% if perms.can_act %}<a class="btn" href="#action-upload" data-open-details>{% icon 'upload' 'sm' %} رفع مستند</a>{% endif %}
+  {% if perms.can_memo %}<a class="btn" href="#action-memo" data-open-details>{% icon 'note' 'sm' %} إعداد مذكرة</a>{% endif %}
+  {% if perms.can_annotate %}<a class="btn" href="#action-annotation" data-open-details>{% icon 'edit' 'sm' %} إضافة تأشيرة</a>{% endif %}
+  {% if perms.can_task %}<a class="btn" href="#action-task" data-open-details>{% icon 'task' 'sm' %} تكليف بمهمة</a>{% endif %}
+  {% if perms.can_decide %}<a class="btn" href="{% url 'decisions:decision_create' subject.id %}">{% icon 'gavel' 'sm' %} إعداد قرار</a>{% endif %}
+  {% if perms.can_edit %}<a class="btn" href="#action-edit" data-open-details>{% icon 'edit' 'sm' %} تعديل البيانات</a>{% endif %}
+  {% if perms.can_suspend and subject.status != "SUSPENDED" %}<a class="btn" href="#action-suspend" data-open-details>{% icon 'clock' 'sm' %} تعليق</a>{% endif %}
+  {% if active_suspension and perms.can_suspend %}<a class="btn primary" href="#action-resume" data-open-details>{% icon 'refresh' 'sm' %} استئناف بعد التعليق</a>{% endif %}
+  {% if perms.can_close %}<a class="btn" href="#action-close" data-open-details>{% icon 'archive' 'sm' %} إغلاق الموضوع</a>{% endif %}
+  {% else %}
+  {% if perms.can_reopen %}<a class="btn" href="#action-reopen" data-open-details>{% icon 'refresh' 'sm' %} إعادة فتح</a>{% endif %}
+  {% if perms.can_manage_access %}<a class="btn" href="#action-access" data-open-details>{% icon 'lock' 'sm' %} صلاحية اطلاع</a>{% endif %}
+  {% endif %}
+  <a class="btn" href="{% url 'subjects:subject_export_pdf' subject.id %}">{% icon 'download' 'sm' %} تصدير PDF</a></div></section>
