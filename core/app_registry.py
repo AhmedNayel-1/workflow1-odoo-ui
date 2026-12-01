@@ -16,6 +16,7 @@ APPS = (
         "name": "الاتصالات الإدارية",
         "url_name": "core:dashboard",
         "icon": "inbox",
+        "img": "img/odoo-icons/51c263e8.jpg",
         "prefixes": (),
         "catch_all": True,
         "default": True,
