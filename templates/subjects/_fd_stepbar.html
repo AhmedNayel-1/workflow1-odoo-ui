@@ -1,0 +1,6 @@
+{% if actionable_recipient %}{% with rc=actionable_recipient %}<section class="guide ui-guide" role="region" id="fd-stepbar"><div class="grow"><div class="eyebrow">{% if rc.status == 'PENDING' %}بانتظار استلامك{% else %}الموضوع عندك الآن{% endif %}</div><h3>أحاله {{ rc.referral.referred_by.get_full_name|default:rc.referral.referred_by.username }} · {{ rc.referral.get_purpose_display }}</h3>{% if rc.referral.notes %}<p>{{ rc.referral.notes }}</p>{% endif %}</div>
+ <div class="acts"><form method="post" action="{% url 'workflow:referral_respond' rc.id %}" class="row wrap gap-s" style="align-items:flex-end">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <input class="in sm" name="response_notes" placeholder="ملاحظة (اختياري)" style="min-width:220px">
+  {% if rc.status == 'PENDING' %}<button class="btn sm" name="action" value="receive_only" type="submit">استلام</button>{% endif %}
+  <button class="btn primary sm" name="action" value="complete" type="submit">إنهاء خطوتي</button>
+  <a class="btn sm line-bad" href="#{% if is_specialist_acting %}action-specialist-return{% else %}action-return{% endif %}" data-open-details>رفض وإرجاع</a></form></div></section>{% endwith %}{% endif %}
