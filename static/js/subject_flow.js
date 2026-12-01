@@ -134,7 +134,7 @@
       '<label class="af-f">تاريخ المتابعة (اختياري)<input type="date" data-su-date></label>' +
       '<p class="muted">تُعلَّق خطوتك فقط؛ يصل إشعار للمطلوب منه على الشاشة، وعند إلغاء التعليق تعود الخطوة بحالتها السابقة.</p>' +
       '<div class="af-err" data-su-err2></div><div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-su-done>تعليق الخطوة</button></div></div>' +
-      '<div data-af-cls hidden><label class="af-f" data-cl-ow>النتيجة (اختياري)<input type="text" data-cl-outcome placeholder="اكتب هنا…"></label>' +
+      '<div data-af-cls hidden><label class="af-f" data-cl-ow>نتيجة الإغلاق (إجباري)<input type="text" data-cl-outcome placeholder="اكتب هنا…"></label>' +
       '<label class="af-f">ملاحظات<textarea rows="3" data-cl-notes placeholder="اكتب هنا…"></textarea></label>' +
       '<p class="muted" data-cl-hint></p><div class="af-err" data-cl-err></div><div class="af-row"><button type="button" class="btn" data-af-close>إلغاء</button><button type="button" class="btn primary" data-cl-go>تأكيد</button></div></div>' +
       '<div data-af-route><p class="muted">جاري التحميل…</p></div>' +
