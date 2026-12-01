@@ -270,9 +270,49 @@ def subject_new(request):
         resp = subject_create(request)
         m = re.match(r"^/subjects/(\d+)/", getattr(resp, "url", "") or "")
         if m:
+            _refer_on_create(request, int(m.group(1)))
             return _back(int(m.group(1)))
         return redirect("followup:create")
-    return render(request, "followup/new.html", {})
+    from subjects.views import _routing_tree
+    from organization.models import Sector
+    own = getattr(request.user, "current_unit", None)
+    sector = (Sector.objects.filter(id=own.sector_id).first() if own else None) or Sector.objects.filter(is_active=True).first()
+    conf = ConfidentialityLevel.objects.filter(is_active=True, overrides_hierarchy=False).order_by("rank").first()
+    tree = _routing_tree(request.user, sector, conf) if (sector and conf) else []
+    return render(request, "followup/new.html", {"routing_tree": tree, "purposes": Referral.Purpose.choices})
+
+
+def _refer_on_create(request, subject_id):
+    """إحالة اختيارية أثناء التسجيل: نفس نطاق التوجيه ونفس خدمة الإحالة المستخدمة في إنشاء الموضوع بالنظام الكامل."""
+    from django.core.exceptions import ValidationError
+    from subjects.views import _routing_scope
+    from workflow.services import WorkflowEngineService
+    from accounts.models import User
+    from organization.models import OrgUnit
+    ids = lambda k: [int(x) for x in request.POST.getlist(k) if str(x).isdigit()]
+    uids, unit_ids = ids("route_user_ids"), ids("route_unit_ids")
+    if not (uids or unit_ids):
+        return
+    subject = get_object_or_404(Subject, id=subject_id)
+    purpose = request.POST.get("route_purpose") or Referral.Purpose.FOR_EXECUTION
+    if purpose not in dict(Referral.Purpose.choices):
+        purpose = Referral.Purpose.FOR_EXECUTION
+    ok_users, ok_units, _root = _routing_scope(request.user, subject.sector, subject.confidentiality)
+    if set(uids) - ok_users or set(unit_ids) - ok_units:
+        messages.error(request, "الإحالة مسموحة فقط لمن هم تحت سلطتك. تم إنشاء الموضوع بدون إحالة.")
+        return
+    users = list(User.objects.filter(id__in=uids, is_active=True))
+    units = list(OrgUnit.objects.filter(id__in=unit_ids, is_active=True))
+    try:
+        WorkflowEngineService.create_referral(
+            subject=subject, referred_by=request.user,
+            routing_mode=Referral.RoutingMode.PARALLEL if (len(users) + len(units)) > 1 else Referral.RoutingMode.DIRECT,
+            purpose=purpose, notes=(request.POST.get("route_notes") or "").strip() or subject.title,
+            target_users=users or None, target_units=units or None, due_date=subject.due_date, skip_sla_due=True,
+        )
+        messages.success(request, "تمت الإحالة.")
+    except ValidationError as exc:
+        messages.warning(request, f"تم إنشاء الموضوع ولكن تعذرت الإحالة: {'; '.join(exc.messages)}")
 
 
 @login_required
