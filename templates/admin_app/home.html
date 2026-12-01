@@ -18,3 +18,4 @@
   <a class="ox-app" href="{% url 'core:user_guide' %}"><span class="ox-app-icon">{% icon 'help' %}</span><span class="ox-app-name">دليل الاستخدام</span></a>
 </section>
 {% endblock %}
+{% block extra_js %}<script>document.body.classList.add('lite-ui');</script>{% endblock %}
