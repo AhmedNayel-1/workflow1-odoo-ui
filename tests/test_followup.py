@@ -124,6 +124,33 @@ class FollowupTests(TestCase):
         self.assertContains(page, s.org_unit.name)
         self.assertContains(page, "عرض.pdf")
 
+    def test_sector_and_unit_hidden_with_user_defaults(self):
+        """مثل نموذج الموضوع في النظام الكامل: القطاع والوحدة حقلان مخفيان بقيمة وحدة المستخدم، بلا قوائم ظاهرة."""
+        set_modules("hr_sec", "followup")
+        c = Client(HTTP_HOST="localhost"); c.force_login(User.objects.get(username="hr_sec"))
+        html = c.get("/followup/subjects/new/").content.decode()
+        unit = User.objects.get(username="hr_sec").employee.current_unit
+        self.assertIn('<input type="hidden" name="sector_id" value="%s">' % unit.sector_id, html)
+        self.assertIn('<input type="hidden" name="org_unit_id" value="%s">' % unit.id, html)
+        self.assertNotIn('id="f-sector"', html)
+        self.assertNotIn('id="f-unit"', html)
+        _c, s = self.new_subject()
+        self.assertEqual((s.sector_id, s.org_unit_id), (unit.sector_id, unit.id))
+
+    def test_party_pickers_wired_and_saved(self):
+        """الجهة الداخلية/الخارجية: القوائم موصولة بتغيير «الوارد من» (كان ناقصا في lite) وتُحفظ الجهة المختارة."""
+        set_modules("hr_sec", "followup")
+        c = Client(HTTP_HOST="localhost"); c.force_login(User.objects.get(username="hr_sec"))
+        html = c.get("/followup/subjects/new/").content.decode()
+        self.assertIn("ot.addEventListener('change',org);dir();org();", html)
+        self.assertIn('name="origin_unit_id"', html)
+        self.assertIn('name="origin_external_id"', html)
+        from organization.models import ExternalEntity
+        ext = ExternalEntity.objects.filter(is_active=True).first()
+        if ext:
+            _c, s = self.new_subject(wizard="1", direction="IN", origin_type="EXTERNAL", origin_external_id=ext.id)
+            self.assertEqual((s.origin_type, s.origin_external_id), ("EXTERNAL", ext.id))
+
     def test_upload_document_from_detail(self):
         set_modules("hr_sec", "followup")
         c, s = self.new_subject()
