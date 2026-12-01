@@ -8,7 +8,7 @@
 <section class="panel"><div class="panel-b col">
   <div class="row wrap"><a class="btn" href="{% url 'accounts:bulk_template' 'xlsx' %}" data-bulk-tpl="xlsx">تحميل القالب (Excel)</a><a class="btn" href="{% url 'accounts:bulk_template' 'csv' %}" data-bulk-tpl="csv">تحميل القالب (CSV)</a></div>
   <p class="muted xs">الأعمدة: الاسم الكامل، اسم المستخدم، كلمة المرور، المسمى الوظيفي، الوحدة (الكود أو الاسم)، الدور (كود أو اسم، اختياري)، الرقم الوظيفي (اختياري)، سكرتارية (نعم/لا). الحد الأقصى {{ max_rows }} صفاً. الوحدة مطلوبة.</p>
-  <form method="post" enctype="multipart/form-data" class="row wrap">{% csrf_token %}<input type="hidden" name="action" value="preview"><input class="in" type="file" name="file" accept=".csv,.xlsx" required data-bulk-file><button class="btn primary" type="submit">معاينة</button></form>
+  <form method="post" enctype="multipart/form-data" class="row wrap">{% csrf_token %}<input type="hidden" name="action" value="preview"><input class="in" type="file" data-no-thumbs name="file" accept=".csv,.xlsx" required data-bulk-file><button class="btn primary" type="submit">معاينة</button></form>
 </div></section>
 {% endif %}
 {% if preview %}
