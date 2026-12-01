@@ -12,3 +12,7 @@
 .ox-app[data-app="followup"] .ox-app-icon .icon,.ox-app[data-app="administration"] .ox-app-icon .icon{width:52px;height:52px;stroke:none}
 
 .ox-app-icon img{width:52px;height:52px;object-fit:contain}
+
+.fu-link{color:var(--ox-brand);font-weight:var(--ox-fw-medium);cursor:pointer}
+tr[data-href]{cursor:pointer}
+tr[data-href]:hover .fu-link{text-decoration:underline}
