@@ -603,6 +603,11 @@ class Command(BaseCommand):
         su.set_password("123")
         su.save()
 
+        # 11-ب. تفعيل «متابعة إدارية» لمستخدمي البيانات التجريبية الذين لم تُحدَّد لهم قائمة تطبيقات (من حدّد له المدير قائمة لا يُمس)
+        from core.app_registry import APPS
+        _keys = [a["key"] for a in APPS if a.get("default")] + ["followup"]
+        User.objects.filter(allowed_modules__isnull=True, is_superuser=False).update(allowed_modules=",".join(dict.fromkeys(_keys)))
+
         # 12. تهيئة المحادثات الفورية الافتراضية وتنبيهات ذكية نموذجية
         from chat.models import ChatConversation, ChatMessage
         from notifications.models import Notification
