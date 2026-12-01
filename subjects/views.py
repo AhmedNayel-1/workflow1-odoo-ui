@@ -1289,6 +1289,8 @@ def subject_detail(request, subject_id: int):
             "today_date": timezone.localdate(),
             "pending_recipient": pending_recipient,
             "actionable_recipient": actionable_recipient,
+            "fd_holder": __import__("followup.views", fromlist=["x"]).holder_label(subject),
+            "fd_finished": subject.status in {"CLOSED", "COMPLETED", "CANCELLED", "REJECTED"},
             "tasks": tasks,
             "memos": memos,
             "draft_memo": draft_memo,
