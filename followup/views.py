@@ -211,7 +211,7 @@ def _timeline(request, subject):
 
 MANUAL_TAG = "تغيير يدوي:"
 # حالات يجوز تغييرها يدويا من الشريط. الباقي له مساره الخاص (لجنة/قرار/توزيع/تعليق) أو حوار (إغلاق/إعادة فتح).
-MANUAL_TARGETS = [S.UNDER_REVIEW, S.IN_PROGRESS, S.AWAITING_APPROVAL, S.COMPLETED, S.REJECTED, S.CANCELLED]
+MANUAL_TARGETS = [S.UNDER_REVIEW, S.IN_PROGRESS, S.AWAITING_APPROVAL, S.REJECTED, S.CANCELLED]
 TERMINAL_TARGETS = {S.COMPLETED, S.REJECTED, S.CANCELLED}
 
 
