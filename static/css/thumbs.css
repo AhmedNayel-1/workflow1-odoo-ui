@@ -11,3 +11,6 @@
 .th-list{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;width:100%;flex-basis:100%}.th-item{display:block}
 .attachment-file-main .th{margin-inline-end:10px}
 .dcard>.row:first-child>.th{margin-bottom:6px}
+input.oxs-native{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;clip:rect(0 0 0 0)}
+.th-log{display:flex;align-items:center;gap:10px;margin:6px 0;text-decoration:none;color:inherit}
+.th-log .th-log-n{font-size:12px;color:var(--muted,#6b7280);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
