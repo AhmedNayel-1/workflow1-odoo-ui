@@ -97,6 +97,10 @@ def referral_create(request, subject_id: int):
     if not PermissionService.can_act_on_subject(request.user, subject):
         raise PermissionDenied("هذا الموضوع للاطلاع فقط في مستواك الحالي؛ ولا يمكنك تعديله أو إنشاء إحالات عليه.")
 
+    if subject.status in ("CLOSED", "COMPLETED", "CANCELLED", "REJECTED"):
+        messages.error(request, "الموضوع منتهٍ (%s)؛ لا يمكن إحالته. أعد فتحه أولاً إن لزم." % subject.get_status_display())
+        return redirect("subjects:subject_detail", subject_id=subject.id)
+
     allowed_users = PermissionService.get_allowed_referral_targets(request.user, subject)
     allowed_units = PermissionService.get_allowed_referral_units(request.user, subject)
 
