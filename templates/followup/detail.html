@@ -15,7 +15,7 @@
 <div class="fd-main"><div class="fd-card">
 <section class="fd-panel fd-act"><div class="fd-act-info">
   <div class="fd-act-title">{% icon 'send' 'sm' %} {% if my_steps %}خطوتك الآن{% elif finished %}الموضوع {{ subject.get_status_display }}{% else %}الخطوة التالية{% endif %}</div>
-  <div class="fd-act-desc">{% if my_steps %}الموضوع عندك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط أسفل.{% elif finished %}لا إجراءات مطلوبة. يمكن إعادة فتحه عند الحاجة.{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
+  <div class="fd-act-desc">{% if my_steps %}الموضوع عندك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط أسفل.{% elif finished %}لا إجراءات مطلوبة.{% if can_reopen %} يمكن إعادة فتحه عند الحاجة.{% endif %}{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
  <div class="fd-act-btns">
   {% if can_refer %}<button class="btn primary" type="button" data-lite-open="dlg-refer">{% icon 'share' 'sm' %} إحالة</button>{% endif %}
   {% if can_upload %}<button class="btn" type="button" data-lite-open="dlg-upload">{% icon 'upload' 'sm' %} رفع مستند</button>{% endif %}
