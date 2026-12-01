@@ -2,17 +2,18 @@
 {% block title %}{{ subject.internal_number }}{% endblock %}
 {% block heading %}<span class="crumb"><a href="{% url 'followup:list' %}">الموضوعات</a> /</span> <bdi dir="ltr">{{ subject.internal_number }}</bdi>{% endblock %}
 {% block content %}
+<nav class="fd-tabs" aria-label="مراحل الموضوع"><a href="#sec-documents">التسجيل والمرفقات</a><a href="#fd-tl">الإحالة والتوجيه</a><a href="#fd-tl">التوزيع على المختص</a><a class="on" href="#">الحالة الحالية: {{ subject.get_status_display }}</a>{% if can_close %}<a href="#" data-lite-open="dlg-close">الإغلاق والأرشفة</a>{% else %}<a href="#fd-tl">الإغلاق والأرشفة</a>{% endif %}</nav>
 <div class="fd">
-<div class="fd-main">
+<div class="fd-main"><div class="fd-card">
 <section class="fd-panel fd-act"><div class="fd-act-info">
-  <div class="fd-act-title">{% icon 'check' 'sm' %} {% if my_steps %}خطوتك الآن{% elif finished %}الموضوع {{ subject.get_status_display }}{% else %}الخطوة التالية{% endif %}</div>
+  <div class="fd-act-title">{% icon 'send' 'sm' %} {% if my_steps %}خطوتك الآن{% elif finished %}الموضوع {{ subject.get_status_display }}{% else %}الخطوة التالية{% endif %}</div>
   <div class="fd-act-desc">{% if my_steps %}الموضوع عندك الآن. استلمه أو أنهِ خطوتك أو أعده من الشريط أسفل.{% elif finished %}لا إجراءات مطلوبة. يمكن إعادة فتحه عند الحاجة.{% else %}الموضوع عند <b>{{ holder }}</b>.{% endif %}</div></div>
  <div class="fd-act-btns">
-  {% if can_refer %}<button class="btn primary sm" type="button" data-lite-open="dlg-refer">إحالة</button>{% endif %}
-  {% if can_upload %}<button class="btn sm" type="button" data-lite-open="dlg-upload">{% icon 'plus' 'sm' %} رفع مستند</button>{% endif %}
-  {% if can_close %}<button class="btn sm" type="button" data-lite-open="dlg-close">إغلاق الموضوع</button>{% endif %}
-  {% if can_reopen %}<button class="btn sm" type="button" data-lite-open="dlg-reopen">إعادة فتح</button>{% endif %}
-  <a class="btn sm" href="{% url 'followup:pdf' subject.id %}" target="_blank">تصدير PDF</a></div></section>
+  {% if can_refer %}<button class="btn primary" type="button" data-lite-open="dlg-refer">{% icon 'share' 'sm' %} إحالة</button>{% endif %}
+  {% if can_upload %}<button class="btn" type="button" data-lite-open="dlg-upload">{% icon 'upload' 'sm' %} رفع مستند</button>{% endif %}
+  {% if can_close %}<button class="btn" type="button" data-lite-open="dlg-close">{% icon 'archive' 'sm' %} إغلاق الموضوع</button>{% endif %}
+  {% if can_reopen %}<button class="btn" type="button" data-lite-open="dlg-reopen">{% icon 'refresh' 'sm' %} إعادة فتح</button>{% endif %}
+  <a class="btn" href="{% url 'followup:pdf' subject.id %}" target="_blank">{% icon 'download' 'sm' %} تصدير PDF</a></div></section>
 {% for rc in my_steps %}<section class="guide ui-guide" role="region"><div class="grow"><div class="eyebrow">{% if rc.status == 'PENDING' %}بانتظار استلامك{% else %}الموضوع عندك الآن{% endif %}</div><h3>أحاله {{ rc.referral.referred_by.get_full_name|default:rc.referral.referred_by.username }} · {{ rc.referral.get_purpose_display }}</h3>{% if rc.referral.notes %}<p>{{ rc.referral.notes }}</p>{% endif %}</div>
  <div class="acts"><form method="post" action="{% url 'followup:respond' rc.id %}" class="row wrap gap-s" style="align-items:flex-end">{% csrf_token %}
   <input class="in sm" name="response_notes" placeholder="ملاحظة (اختياري)" style="min-width:220px">
@@ -22,7 +23,8 @@
 
 <section class="fd-panel fd-body">
  <h2 class="fd-title">{{ subject.title }}</h2>
- <div class="fd-badges"><span class="tag code"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span><span class="pill {{ subject.status|tone }}">{{ subject.get_status_display }}</span><span class="pill warn nodot sd-tag" data-prio="{{ subject.priority.name }}">{{ subject.priority.name }}</span><span class="pill info nodot">{{ subject.confidentiality.name }}</span>{% if overdue %}<span class="sd-tag" data-prio="عاجل جداً">متأخر</span>{% endif %}</div>
+ <div class="fd-badges"><span class="fd-bd fd-bd-num"><bdi dir="ltr">{{ subject.internal_number }}</bdi></span><span class="fd-bd fd-bd-st">{{ subject.get_status_display }}</span><span class="fd-bd fd-bd-hot">{% icon 'alert' 'sm' %} {{ subject.priority.name }}</span><span class="fd-bd fd-bd-hot">{% icon 'lock' 'sm' %} {{ subject.confidentiality.name }}</span>{% if overdue %}<span class="fd-bd fd-bd-late">{% icon 'clock' 'sm' %} متأخر</span>{% endif %}</div>
+ <div class="fd-reg">{{ subject.created_by.get_full_name|default:subject.created_by.username }} سجّل الموضوع في <span class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</span></div>
  <div class="fd-stats"><div><b>{{ docs|length }}</b> المستندات</div><div><b>{{ referral_count }}</b> الإحالات</div><div><b>{{ events|length }}</b> سجل النشاط</div></div>
  <div class="fd-grid">
   <div class="fd-item"><span>المسؤول الحالي</span><b>{{ holder }}</b></div>
@@ -38,17 +40,17 @@
   <div class="fd-item"><span>القطاع / الوحدة</span><b>{{ subject.sector.name }} — {{ subject.org_unit.name }}</b></div>
   <div class="fd-item"><span>تاريخ التسجيل</span><b class="num">{{ subject.created_at|date:"Y-m-d H:i" }}</b></div>
   <div class="fd-item"><span>سجّله</span><b>{{ subject.created_by.get_full_name|default:subject.created_by.username }}</b></div>
-  {% if subject.status == 'CLOSED' %}<div class="fd-item"><span>نتيجة الإغلاق</span><b>{{ subject.closure_outcome|default:"—" }}</b></div><div class="fd-item"><span>مبرر الإغلاق</span><b>{{ subject.closure_notes|default:"—" }}</b></div>{% endif %}
+  {% if subject.closure_outcome or subject.closure_notes %}<div class="fd-item"><span>{% if subject.status != 'CLOSED' %}نتيجة الإغلاق السابق{% else %}نتيجة الإغلاق{% endif %}</span><b>{{ subject.closure_outcome|default:"—" }}</b></div><div class="fd-item"><span>{% if subject.status != 'CLOSED' %}مبرر الإغلاق السابق{% else %}مبرر الإغلاق{% endif %}</span><b>{{ subject.closure_notes|default:"—" }}</b></div>{% endif %}
  </div>
  {% if subject.description %}<p class="fd-desc">{{ subject.description }}</p>{% endif %}
  <h3 class="fd-h" id="sec-documents">المستندات والمرفقات</h3>
  {% for d in docs %}<div class="item"><div class="ficon">{% icon 'file' %}</div><div class="grow"><h5>{{ d.doc.title }}</h5><div class="row wrap gap-s"><span class="tag code">{{ d.doc.internal_number }}</span><span class="pill info nodot">{{ d.doc.doc_type.name }}</span>{% if d.ver %}<span class="muted xs">الإصدار v{{ d.ver.version_number }}</span>{% endif %}</div>
   <div class="row gap-s wrap mt-s">{% for f in d.files %}<a class="btn sm" href="{% url 'documents:attachment_preview' f.id %}" target="_blank">معاينة: {{ f.original_filename }}</a><a class="btn sm" href="{% url 'documents:attachment_download' f.id %}">تنزيل</a>{% endfor %}</div></div></div>
  {% empty %}<p class="muted">لا توجد مستندات مرفقة بعد.</p>{% endfor %}
-</section></div>
+</section></div></div>
 <aside class="fd-side"><div class="fd-side-top"><input type="search" id="fd-q" class="in" placeholder="ابحث في سجل النشاط..." aria-label="بحث في سجل النشاط">
  <div class="fd-chips"><button type="button" class="on" data-fd-f="all">الكل {{ events|length }}</button><button type="button" data-fd-f="doc">المستندات {{ n_doc }}</button><button type="button" data-fd-f="ref">الإحالات {{ n_ref }}</button><button type="button" data-fd-f="status">الحالة {{ n_status }}</button></div></div>
- <div class="fd-tl">{% for e in events %}<div class="fd-ev" data-fd-kind="{{ e.kind }}"><span class="fd-dot"></span><div><time class="num">{{ e.at }}</time><div class="fd-ev-what">{{ e.what }}</div><div class="fd-ev-who">{{ e.who }}</div>{% if e.notes %}<p>{{ e.notes }}</p>{% endif %}{% for f in e.files %}<a class="fd-ev-file" href="{{ f.url }}">{{ f.name }}</a> {% endfor %}</div></div>{% empty %}<p class="muted">لا توجد أحداث.</p>{% endfor %}<p class="muted fd-none" hidden>لا نتائج</p></div></aside>
+ <div class="fd-tl" id="fd-tl">{% for e in events %}<div class="fd-ev" data-fd-kind="{{ e.kind }}"><span class="fd-mark">{% if e.kind == "doc" %}{% icon 'file' 'sm' %}{% elif e.kind == "ref" %}{% icon 'share' 'sm' %}{% else %}{% icon 'refresh' 'sm' %}{% endif %}</span><div class="fd-ev-card"><time class="num">{{ e.at }}</time><div class="fd-ev-what">{{ e.what }}</div><div class="fd-ev-who">{{ e.who }}</div>{% if e.notes %}<p>{{ e.notes }}</p>{% endif %}{% for f in e.files %}<a class="fd-ev-file" href="{{ f.url }}">{{ f.name }}</a> {% endfor %}</div></div>{% empty %}<p class="muted">لا توجد أحداث.</p>{% endfor %}<p class="muted fd-none" hidden>لا نتائج</p></div></aside>
 </div>
 
 {% if can_refer %}<div class="overlay" id="dlg-refer"><div class="modal sm" style="max-width:520px"><form method="post" action="{% url 'followup:refer' subject.id %}">{% csrf_token %}<div class="modal-h"><h3>إحالة الموضوع</h3><button type="button" class="iconbtn" data-lite-close>{% icon 'x' %}</button></div><div class="modal-b"><div class="form">
