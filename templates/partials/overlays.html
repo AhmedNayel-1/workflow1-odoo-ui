@@ -36,7 +36,7 @@
               <label class="fld"><span>نسخة للاطلاع (CC)</span><select class="in" name="cc_user_ids" multiple>{% for u in compose_meta.users %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }}</option>{% endfor %}</select></label>
             </div>
             <label class="fld full"><span>الوصف والتفاصيل <small>(اختياري)</small></span><textarea class="in" name="description" rows="4" placeholder="اكتب ملخصاً للموضوع أو نص المراسلة…"></textarea></label>
-            <label class="fld"><span>إرفاق ملف <small>(اختياري)</small></span><span class="row gap-s"><span class="btn sm" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('wz-file').click()}">{% icon 'clip' 'sm' %}اختيار ملف</span><small id="wz-file-l">لم يتم اختيار مرفق</small></span><input id="wz-file" type="file" name="initial_attachment" multiple hidden></label>
+            <label class="fld"><span>إرفاق ملف <small>(اختياري)</small></span><input id="wz-file" type="file" name="initial_attachment" multiple></label>
             <label class="fld"><span>تصنيف المرفق</span><select class="in" name="initial_doc_type_id">{% for dt in compose_meta.doc_types %}<option value="{{ dt.id }}">{{ dt.name }}</option>{% endfor %}</select></label>
           </div>
         </div>
