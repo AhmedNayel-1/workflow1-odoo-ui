@@ -373,3 +373,50 @@ class IncomingFieldsTests(TestCase):
         d = self.base(); d.update(direction="IN", origin_type="EXTERNAL")
         client("hr_sec").post("/followup/subjects/new/", d)
         self.assertFalse(Subject.objects.filter(title="وارد ورقي").exists())
+
+
+class DetailScreenTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def make(self):
+        u = User.objects.get(username="hr_sec")
+        d = {"wizard": "1", "title": "شاشة تفاصيل", "direction": "IN", "origin_type": "INTERNAL",
+             "transaction_type_id": TransactionType.objects.filter(is_active=True).first().id,
+             "priority_id": PriorityLevel.objects.filter(is_active=True).first().id,
+             "sector_id": u.employee.current_unit.sector_id, "org_unit_id": u.employee.current_unit_id,
+             "applicant_name": "مقدم س", "incoming_number": "9/9"}
+        from subjects.views import _outgoing_unit_ids
+        d["origin_unit_id"] = sorted(_outgoing_unit_ids(u))[0]
+        tid = ReferOnCreateTests.pick_target(ReferOnCreateTests(), "hr_sec")
+        d["route_user_ids"] = [tid]
+        c = client("hr_sec"); c.post("/followup/subjects/new/", d)
+        return c, Subject.objects.get(title="شاشة تفاصيل")
+
+    def test_detail_layout_and_data(self):
+        set_modules("hr_sec", "followup")
+        c, s = self.make()
+        html = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        for t in ("fd-stats", "fd-side", "data-fd-f=\"ref\"", "9/9", "مقدم س", "تصدير PDF", "fd-ev"):
+            self.assertIn(t, html)
+
+    def test_pdf_export(self):
+        set_modules("hr_sec", "followup")
+        c, s = self.make()
+        r = c.get(f"/followup/subjects/{s.id}/pdf/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("pdf", r["Content-Type"])
+
+    def test_pdf_denied_without_view_permission(self):
+        set_modules("hr_sec", "followup")
+        c, s = self.make()
+        set_modules("an", "followup")
+        other = User.objects.exclude(username__in=["hr_sec"]).filter(is_active=True, is_superuser=False).exclude(id=s.created_by_id)
+        from accounts.services import PermissionService
+        for u in other:
+            if not PermissionService.can_view_subject(u, s):
+                set_modules(u.username, "followup")
+                self.assertEqual(client(u.username).get(f"/followup/subjects/{s.id}/pdf/").status_code, 403)
+                return
+        self.skipTest("لا يوجد مستخدم بدون صلاحية عرض")
