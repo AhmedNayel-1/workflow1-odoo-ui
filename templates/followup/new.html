@@ -2,20 +2,38 @@
 {% block title %}موضوع جديد{% endblock %}{% block heading %}موضوع جديد{% endblock %}
 {% block cp %}{% endblock %}
 {% block content %}
-<form method="post" enctype="multipart/form-data" class="nf" id="subject-form">{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="nf" id="subject-form">{% csrf_token %}<input type="hidden" name="wizard" value="1">
   <div class="nf-cp">
     <div class="nf-crumb"><a href="{% url 'followup:list' %}">الموضوعات</a> <span>/</span> <b>موضوع جديد</b></div>
     <div class="nf-actions"><button class="btn primary" type="submit">حفظ وتسجيل الموضوع</button><a class="btn" href="{% url 'followup:list' %}">تجاهل</a></div>
   </div>
   <div class="nf-sheet">
-    <div class="nf-statusbar"><small class="nf-hint">رقم النظام الداخلي يتولد تلقائيًا بعد الحفظ.</small></div>
+    <div class="nf-statusbar"><span class="nf-dir"><label class="nf-seg"><input type="radio" name="direction" value="IN" {% if start_dir != "OUT" %}checked{% endif %}><span>وارد</span></label><label class="nf-seg"><input type="radio" name="direction" value="OUT" {% if start_dir == "OUT" %}checked{% endif %}><span>صادر</span></label></span><small class="nf-hint">رقم النظام الداخلي يتولد تلقائيًا بعد الحفظ. <span data-dir="OUT" hidden>الاعتماد يتم على الورق خارج النظام.</span></small></div>
     <div class="nf-body">
       <section class="nf-sec"><h3 class="nf-sec-h">1. الموضوع</h3>
+        <div class="nf-groups">
+          <div class="nf-group">
+            <label class="nf-f"><span><i data-dir="IN">الوارد من</i><i data-dir="OUT" hidden>الصادر إلى</i></span><select name="origin_type" id="f-ot" required><option value="INTERNAL" selected>جهة داخلية</option><option value="EXTERNAL">جهة خارجية</option></select></label>
+            <label class="nf-f" data-origin-box="INTERNAL" hidden><span>الجهة الداخلية</span><select name="origin_unit_id" id="f-ou" data-ac><option value="">— اختر —</option>{% for u in outgoing_internal %}<option value="{{ u.id }}">{{ u.code }} — {{ u.name }}</option>{% endfor %}</select><small class="nf-hint">جهات أعلى أو موازية أو من قطاع آخر، بدون الجهات التابعة لك. اكتب للبحث.</small></label>
+            <label class="nf-f" data-origin-box="EXTERNAL" hidden><span>الجهة الخارجية</span><select name="origin_external_id" id="f-oe" data-ac><option value="">— اختر —</option>{% for e in external_entities %}<option value="{{ e.id }}">{{ e.code }} — {{ e.name }}</option>{% endfor %}</select>{% if not external_entities %}<small class="nf-hint">لا توجد جهات خارجية مسجلة. تُضاف من الإعدادات.</small>{% endif %}</label>
+          </div>
+          <div class="nf-group" data-dir="IN">
+            <label class="nf-f"><span>رقم الوارد ورقياً</span><input name="incoming_number" maxlength="60"></label>
+            <label class="nf-f"><span>تاريخ الاستلام</span><input type="date" name="received_date" value="{{ today }}" max="{{ today }}"></label>
+          </div>
+          <div class="nf-group" data-dir="OUT" hidden>
+            <label class="nf-f"><span>رقم الصادر ورقياً <small>(اختياري)</small></span><input name="outgoing_paper_number" maxlength="60"></label>
+            <label class="nf-f"><span>تاريخ الإرسال</span><input type="date" name="sent_date" value="{{ today }}" max="{{ today }}"></label>
+            <label class="nf-f"><span>اسم الموقّع <small>(اختياري)</small></span><input name="signer_name" maxlength="180"></label>
+          </div>
+        </div>
+      
         <input class="nf-title" name="title" required maxlength="255" placeholder="عنوان الموضوع" aria-label="عنوان الموضوع">
         <div class="nf-groups">
           <div class="nf-group">
             <label class="nf-f"><span>نوع المعاملة</span><select name="transaction_type_id" required><option value="">— اختر —</option>{% for t in compose_meta.transaction_types %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
             <label class="nf-f"><span>الأهمية</span><select name="priority_id" required>{% for p in compose_meta.priorities %}<option value="{{ p.id }}"{% if p.code == "NORMAL" %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label>
+            <label class="nf-f"><span>مقدم الطلب / المعني</span><input name="applicant_name"></label>
           </div>
           <div class="nf-group">
             <label class="nf-f"><span>القطاع</span><select class="in" id="f-sector" name="sector_id" required>{% for s in compose_meta.sectors %}<option value="{{ s.id }}" {% if s.id == compose_meta.default_sector_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
@@ -31,14 +49,13 @@
             <label class="nf-f nf-wide"><span>تصنيف المرفق</span><select name="initial_doc_type_id">{% for d in compose_meta.doc_types %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
           </div>
         </div>
-      </section>
-      <section class="nf-sec"><h3 class="nf-sec-h">2. الاستحقاق</h3>
+      
         <div class="nf-groups"><div class="nf-group">
           <label class="nf-f"><span>تاريخ الاستحقاق</span><input type="date" name="due_date" min="{{ today_date|date:'Y-m-d' }}"></label>
           <small class="nf-hint">لو حددت تاريخًا يُتابَع الموضوع وتظهر تنبيهات التأخير. لو تركته فارغًا يبقى مفتوحًا بدون تنبيهات.</small>
         </div></div>
       </section>
-      <section class="nf-sec"><h3 class="nf-sec-h">3. الإحالة <small>(اختياري، تظهر فقط الجهات والأشخاص التابعون لك)</small></h3>
+      <section class="nf-sec"><h3 class="nf-sec-h">2. الإحالة <small>(اختياري، تظهر فقط الجهات والأشخاص التابعون لك)</small></h3>
         {% if routing_tree %}<input type="search" id="rt-q" class="nf-rtq" placeholder="ابحث عن شخص أو وحدة للإحالة..." aria-label="بحث في الإحالة"><ul class="rt-list rt-root">{% include "subjects/_route_node.html" with nodes=routing_tree %}</ul>
         <div class="nf-groups"><div class="nf-group">
           <label class="nf-f"><span>الغرض</span><select name="route_purpose">{% for v, l in purposes %}<option value="{{ v }}"{% if v == "FOR_EXECUTION" %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
@@ -58,6 +75,28 @@ var fi=f.querySelector('[data-subject-files]'),fc=f.querySelector('[data-subject
 fi.addEventListener('change',function(){fc.textContent=fi.files.length?('تم اختيار '+fi.files.length+' ملف'):'لم يتم اختيار ملفات'});
 function clr(l){if(!l)return;l.classList.remove('bad');var e=l.querySelector('.nf-err');if(e)e.remove()}
 f.addEventListener('input',function(e){clr(e.target.closest('.nf-f'));if(e.target.style)e.target.style.borderBottomColor=''});
+var ot=document.getElementById('f-ot');
+function dir(){var d=f.querySelector('[name=direction]:checked').value;
+f.querySelectorAll('[data-dir]').forEach(function(e){var on=e.dataset.dir===d;e.hidden=!on;if(e.matches('.nf-group,section'))e.querySelectorAll('input,select,textarea').forEach(function(i){i.disabled=!on})});
+}
+f.querySelectorAll('[name=direction]').forEach(function(r){r.addEventListener('change',dir)});
+function org(){f.querySelectorAll('[data-origin-box]').forEach(function(b){var on=b.dataset.originBox===ot.value;b.hidden=!on;var s=b.querySelector('select');s._ac.required=on;if(!on){s.value='';s._ac.value='';s._ac.setCustomValidity('')}})}
+function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim()}
+function ac(sel){var inp=document.createElement('input'),box=document.createElement('ul'),wrap=document.createElement('div'),opts=[].filter.call(sel.options,function(o){return o.value}),act=-1;
+wrap.className='ac-wrap';box.className='ac-list';box.hidden=true;box.setAttribute('role','listbox');
+inp.type='text';inp.autocomplete='off';inp.placeholder='اكتب للبحث أو اختر...';inp.required=sel.required;sel.required=false;sel.hidden=true;
+sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(inp);wrap.appendChild(box);sel._ac=inp;
+function sync(){var m=opts.find(function(o){return o.text===inp.value});sel.value=m?m.value:'';inp.setCustomValidity(inp.required&&!m?'اختر من القائمة':'')}
+function render(){var q=nz(inp.value).split(' ').filter(Boolean);var hit=opts.filter(function(o){var t=nz(o.text);return q.every(function(w){return t.indexOf(w)>-1})});act=-1;
+box.innerHTML='';hit.forEach(function(o){var li=document.createElement('li');li.textContent=o.text;li.setAttribute('role','option');li.addEventListener('mousedown',function(e){e.preventDefault();pick(o)});box.appendChild(li)});
+if(!hit.length){var li=document.createElement('li');li.className='ac-none';li.textContent='لا نتائج';box.appendChild(li)}box.hidden=false}
+function pick(o){inp.value=o.text;sync();box.hidden=true}
+inp.addEventListener('input',function(){sync();render()});inp.addEventListener('focus',render);inp.addEventListener('click',render);
+inp.addEventListener('blur',function(){setTimeout(function(){box.hidden=true},100)});
+inp.addEventListener('keydown',function(e){var it=[].slice.call(box.querySelectorAll('li:not(.ac-none)'));if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)render();act=(act+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it.forEach(function(x,k){x.classList.toggle('on',k===act)});if(it[act])it[act].scrollIntoView({block:'nearest'})}
+else if(e.key==='Enter'&&!box.hidden&&it.length){e.preventDefault();var t=it[act>=0?act:0].textContent;pick(opts.find(function(o){return o.text===t}))}else if(e.key==='Escape')box.hidden=true});
+sync()}
+f.querySelectorAll('select[data-ac]').forEach(ac);
 var rq=document.getElementById('rt-q');
 if(rq){rq.addEventListener('input',function(){var q=rq.value.trim().toLowerCase();
 function show(li,force){var u=li.querySelector(':scope > .rt-unit'),own=u?u.textContent.toLowerCase():'',ownHit=!!q&&own.indexOf(q)>-1,usrHit=li.classList.contains('rt-user')&&!!q&&li.textContent.toLowerCase().indexOf(q)>-1,self=!q||force||ownHit||usrHit,any=false;
@@ -65,6 +104,6 @@ li.querySelectorAll(':scope > ul > li').forEach(function(c){if(show(c,force||own
 var vis=self||any;li.hidden=!vis;return vis}
 document.querySelectorAll('.rt-root > li').forEach(function(li){show(li,false)})})}
 f.setAttribute('novalidate','');
-f.addEventListener('submit',function(ev){var first=null;f.querySelectorAll('[required]').forEach(function(i){var l=i.closest('.nf-f');var empty=!String(i.value||'').trim();clr(l);
+f.addEventListener('submit',function(ev){var first=null;f.querySelectorAll('[required]').forEach(function(i){if(i.disabled||i.closest('[hidden]'))return;var l=i.closest('.nf-f');var empty=!String(i.value||'').trim();clr(l);
 if(empty){if(l){l.classList.add('bad');var m=document.createElement('small');m.className='nf-err';m.textContent='هذا الحقل مطلوب';l.appendChild(m)}else{i.style.borderBottomColor='#c0392b'}if(!first)first=i}});
 if(first){ev.preventDefault();first.focus();first.scrollIntoView({block:'center'})}})})();</script>{% endblock %}
