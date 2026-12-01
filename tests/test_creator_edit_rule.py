@@ -96,3 +96,15 @@ class CreatorPostEdit(CreatorEditRule):
             client(self.creator.username).post(url, {"action": "update_meta", "title": t, "version_lock": getattr(self.s, "version_lock", 0)})
             self.s.refresh_from_db()
             self.assertEqual(self.s.title, t, url)
+
+
+class EditLogsInLite(CreatorEditRule):
+    def test_edit_shows_in_lite_timeline_and_full_log(self):
+        from audit.models import ActivityLog
+        c = client(self.creator.username)
+        c.post(f"/followup/subjects/{self.s.id}/do/", {"action": "update_meta", "title": "عنوان جديد للسجل", "version_lock": self.s.version_lock})
+        self.assertTrue(ActivityLog.objects.filter(subject=self.s, action_type="SUBJECT_UPDATED").exists())
+        lite = c.get(f"/followup/subjects/{self.s.id}/").content.decode()
+        self.assertIn("تعديل بيانات الموضوع", lite)
+        self.assertIn("عنوان جديد للسجل", lite)
+        self.assertEqual(sum(1 for e in c.get(f"/followup/subjects/{self.s.id}/").context["events"] if e["what"] == "تعديل بيانات الموضوع"), 1)
