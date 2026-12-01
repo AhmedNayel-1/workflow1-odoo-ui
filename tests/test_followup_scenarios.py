@@ -366,7 +366,7 @@ class FileThumbs(Base):
             c.post(f"/followup/subjects/{s.id}/do/", {"action": "upload_attachment", "attachment_file": SimpleUploadedFile(name, data, content_type=mime),
                    "doc_type_id": DocumentType.objects.filter(is_active=True).first().id})
         html = c.get(f"/followup/subjects/{s.id}/").content.decode()
-        self.assertIn('class="th" src="/documents/attachments/', html)      # صورة فعلية
+        self.assertIn('class="th th-lg" src="/documents/attachments/', html)
         self.assertIn("th-k th-pdf", html)                                  # أيقونة PDF
         self.assertIn('class="fd-file"', html)
         tl = html.split('id="fd-tl"')[1]
@@ -379,3 +379,30 @@ class FileThumbs(Base):
         html = client("hr_sec").get("/followup/subjects/new/").content.decode()
         self.assertIn("data-lite-thumbs", html)
         self.assertIn("lite-thumbs.js", html)
+
+
+class PdfThumbWiring(Base):
+    def test_pdfjs_static_and_hooks(self):
+        import os
+        from django.conf import settings
+        for f in ("pdf.min.js", "pdf.worker.min.js", "LICENSE"):
+            self.assertTrue(os.path.exists(os.path.join(settings.BASE_DIR, "static/vendor/pdfjs", f)), f)
+        s = Subject.objects.order_by("id").first()
+        Subject.objects.filter(id=s.id).update(current_owner=User.objects.get(username="hr_sec"), status="NEW")
+        c = client("hr_sec")
+        c.post(f"/followup/subjects/{s.id}/do/", {"action": "upload_attachment", "attachment_file": SimpleUploadedFile("ع.pdf", b"%PDF-1.4 x", content_type="application/pdf"),
+               "doc_type_id": DocumentType.objects.filter(is_active=True).first().id})
+        html = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn("vendor/pdfjs/pdf.min.js", html)
+        self.assertIn('data-pdf="/documents/attachments/', html)
+        self.assertIn("اختر الملفات للرفع:", html)
+        self.assertIn("اختر الملفات للرفع:", c.get("/followup/subjects/new/").content.decode())
+
+
+class ThumbJsRobust(TestCase):
+    def test_js_has_fallbacks(self):
+        import os
+        from django.conf import settings
+        js = open(os.path.join(settings.BASE_DIR, "static/js/lite-thumbs.js"), encoding="utf8").read()
+        for token in ("rd.onerror", "img.onerror", "naturalWidth", "new Blob", "addEventListener('input'", "setTimeout(run", "iconFor"):
+            self.assertIn(token, js)
