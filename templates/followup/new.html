@@ -38,6 +38,14 @@
           <small class="nf-hint">لو حددت تاريخًا يُتابَع الموضوع وتظهر تنبيهات التأخير. لو تركته فارغًا يبقى مفتوحًا بدون تنبيهات.</small>
         </div></div>
       </section>
+      <section class="nf-sec"><h3 class="nf-sec-h">3. الإحالة <small>(اختياري، تظهر فقط الجهات والأشخاص التابعون لك)</small></h3>
+        {% if routing_tree %}<input type="search" id="rt-q" class="nf-rtq" placeholder="ابحث عن شخص أو وحدة للإحالة..." aria-label="بحث في الإحالة"><ul class="rt-list rt-root">{% include "subjects/_route_node.html" with nodes=routing_tree %}</ul>
+        <div class="nf-groups"><div class="nf-group">
+          <label class="nf-f"><span>الغرض</span><select name="route_purpose">{% for v, l in purposes %}<option value="{{ v }}"{% if v == "FOR_EXECUTION" %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        </div></div>
+        <label class="nf-f nf-wide"><span>ملاحظة الإحالة</span><textarea name="route_notes" rows="2"></textarea></label>
+        {% else %}<p class="nf-empty">لا يوجد أشخاص أو وحدات تابعة لك للإحالة. يُسجَّل الموضوع باسمك ويمكنك الإحالة من صفحته.</p>{% endif %}
+      </section>
     </div>
   </div>
 </form>
@@ -50,6 +58,12 @@ var fi=f.querySelector('[data-subject-files]'),fc=f.querySelector('[data-subject
 fi.addEventListener('change',function(){fc.textContent=fi.files.length?('تم اختيار '+fi.files.length+' ملف'):'لم يتم اختيار ملفات'});
 function clr(l){if(!l)return;l.classList.remove('bad');var e=l.querySelector('.nf-err');if(e)e.remove()}
 f.addEventListener('input',function(e){clr(e.target.closest('.nf-f'));if(e.target.style)e.target.style.borderBottomColor=''});
+var rq=document.getElementById('rt-q');
+if(rq){rq.addEventListener('input',function(){var q=rq.value.trim().toLowerCase();
+function show(li,force){var u=li.querySelector(':scope > .rt-unit'),own=u?u.textContent.toLowerCase():'',ownHit=!!q&&own.indexOf(q)>-1,usrHit=li.classList.contains('rt-user')&&!!q&&li.textContent.toLowerCase().indexOf(q)>-1,self=!q||force||ownHit||usrHit,any=false;
+li.querySelectorAll(':scope > ul > li').forEach(function(c){if(show(c,force||ownHit))any=true});
+var vis=self||any;li.hidden=!vis;return vis}
+document.querySelectorAll('.rt-root > li').forEach(function(li){show(li,false)})})}
 f.setAttribute('novalidate','');
 f.addEventListener('submit',function(ev){var first=null;f.querySelectorAll('[required]').forEach(function(i){var l=i.closest('.nf-f');var empty=!String(i.value||'').trim();clr(l);
 if(empty){if(l){l.classList.add('bad');var m=document.createElement('small');m.className='nf-err';m.textContent='هذا الحقل مطلوب';l.appendChild(m)}else{i.style.borderBottomColor='#c0392b'}if(!first)first=i}});
