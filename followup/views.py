@@ -302,7 +302,8 @@ def subject_detail(request, subject_id):
     from core.models import SuspensionReason
     active_sus = SubjectSuspension.objects.filter(subject=subject, is_fulfilled=False).order_by("-id").first() if subject.status == S.SUSPENDED else None
     can_sus_perm = can_act and not finished and perm("SUBJECT_SUSPEND")
-    can_edit = bool(can_act and subject.status != S.CLOSED and perm("SUBJECT_EDIT"))
+    from subjects.edit_rule import creator_only_edit_ok
+    can_edit = bool(subject.status != S.CLOSED and creator_only_edit_ok(user, subject))
     ctx = {"can_edit": can_edit, "can_suspend": bool(can_sus_perm and subject.status != S.SUSPENDED and subject.status != S.CLOSED),
         "can_resume": bool(can_sus_perm and active_sus), "active_sus": active_sus,
         "suspension_reasons": SuspensionReason.objects.filter(is_active=True),
@@ -315,7 +316,7 @@ def subject_detail(request, subject_id):
         "my_steps": my_steps, "refer_targets": refer_targets, "can_refer": can_refer,
         "purposes": Referral.Purpose.choices, "can_close": can_close,
         "can_upload": can_act and not finished and perm("DOCUMENT_CREATE"),
-        "can_reopen": subject.status == S.CLOSED and perm("SUBJECT_REOPEN"),
+        "can_reopen": subject.status == S.CLOSED and __import__("subjects.edit_rule", fromlist=["x"]).reopen_rule_ok(user, subject),
         "doc_types": _doc_types(),
         "overdue": bool(subject.due_date and subject.due_date < timezone.localdate() and not finished),
     }
