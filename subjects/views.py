@@ -1238,7 +1238,7 @@ def subject_detail(request, subject_id: int):
     pending_recipient = None
     for ref_item in referrals:
         for rec in ref_item.recipients.all():
-            if rec.is_active_step and rec.status == ReferralRecipient.RecipientStatus.PENDING and (
+            if rec.is_active_step and rec.referral.purpose != Referral.Purpose.FOR_INFO and rec.status == ReferralRecipient.RecipientStatus.PENDING and (
                 rec.target_user_id == request.user.id
                 or (not rec.target_user_id and getattr(request.user.current_unit, "id", None) and rec.target_unit_id == request.user.current_unit.id)
             ):
@@ -1251,7 +1251,7 @@ def subject_detail(request, subject_id: int):
     actionable_recipient = None
     for ref_item in referrals:
         for rec in ref_item.recipients.all():
-            if rec.is_active_step and rec.status in (
+            if rec.is_active_step and rec.referral.purpose != Referral.Purpose.FOR_INFO and rec.status in (
                 ReferralRecipient.RecipientStatus.PENDING,
                 ReferralRecipient.RecipientStatus.RECEIVED,
             ) and (
