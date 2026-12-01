@@ -1,0 +1,11 @@
+{% load ui_extras %}{% with v=request.resolver_match.view_name c=gmail_folder_counts %}
+<button type="button" class="mobile-menu-toggle" data-nav-toggle aria-expanded="false" aria-controls="od-main-nav" aria-label="فتح القائمة">{% icon 'menu' %}</button>
+<a class="ox-apps-btn" href="{% url 'core:apps' %}" aria-label="كل التطبيقات" title="كل التطبيقات">{% icon 'grid' %}</a>
+<a class="ox-brand" href="{% url 'followup:home' %}"><span class="ox-brand-logo" aria-hidden="true"></span><span>متابعة إدارية</span></a>
+<nav class="ox-menus" id="od-main-nav" aria-label="القوائم">
+  <a class="ox-menu-btn"{% if v == 'followup:home' %} aria-current="page"{% endif %} href="{% url 'followup:home' %}">مهامي{% if c.inbox %} <span class="ox-count-inline">{{ c.inbox }}</span>{% endif %}</a>
+  <a class="ox-menu-btn"{% if v == 'followup:list' or v == 'followup:detail' or v == 'followup:create' %} aria-current="page"{% endif %} href="{% url 'followup:list' %}">الموضوعات</a>
+  <a class="ox-menu-btn"{% if v == 'followup:inbox' %} aria-current="page"{% endif %} href="{% url 'followup:inbox' %}">صندوق الإحالات{% if c.pending %} <span class="ox-count-inline">{{ c.pending }}</span>{% endif %}</a>
+  <a class="ox-menu-btn"{% if v == 'followup:report' %} aria-current="page"{% endif %} href="{% url 'followup:report' %}">التقارير</a>
+</nav>
+{% endwith %}
