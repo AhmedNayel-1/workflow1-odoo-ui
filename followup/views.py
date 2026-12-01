@@ -311,7 +311,7 @@ def subject_detail(request, subject_id):
     from subjects.edit_rule import creator_only_edit_ok
     can_edit = bool(subject.status != S.CLOSED and creator_only_edit_ok(user, subject))
     ctx = {"can_edit": can_edit, "can_suspend": bool(can_sus_perm and subject.status != S.SUSPENDED and subject.status != S.CLOSED),
-        "can_resume": bool(can_sus_perm and active_sus), "active_sus": active_sus,
+        "can_resume": bool(active_sus and not finished and __import__("subjects.edit_rule", fromlist=["x"]).resume_rule_ok(user, subject)), "active_sus": active_sus,
         "suspension_reasons": SuspensionReason.objects.filter(is_active=True),
         "resume_choices": [(c, dict(Subject.Status.choices)[c]) for c in (S.IN_PROGRESS, S.UNDER_REVIEW, S.AWAITING_APPROVAL, S.AWAITING_COMMITTEE)],"status_options": status_options, "steps": steps, "steps_more": steps_more,
         "subject": subject, "holder": holder_label(subject), "bucket_label": bucket_label,
