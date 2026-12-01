@@ -20,6 +20,7 @@ urlpatterns = [
     path("audit/", include("audit.urls")),
     path("reports/", include("reports.urls")),
     path("chat/", include("chat.urls")),
+    path("followup/", include("followup.urls")),
 ]
 
 if settings.DEBUG:
