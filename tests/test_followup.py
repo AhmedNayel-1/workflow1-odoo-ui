@@ -571,9 +571,10 @@ class StatusChangeTests(TestCase):
             self.skipTest("no execution purpose")
         ReferralRecipient.objects.create(referral=ref, target_user=User.objects.get(username="chairman"), is_active_step=True, status="PENDING")
         opts = {o["code"]: o["blocked"] for o in _status_options(s.current_owner, s)}
-        self.assertTrue(opts["COMPLETED"])
+        self.assertTrue(opts["REJECTED"])
+        self.assertNotIn("COMPLETED", opts)
         self.assertFalse(opts["IN_PROGRESS"])
-        client("hr_sec").post(f"/followup/subjects/{s.id}/status/", {"status": "COMPLETED"})
+        client("hr_sec").post(f"/followup/subjects/{s.id}/status/", {"status": "REJECTED"})
         s.refresh_from_db()
         self.assertEqual(s.status, "NEW")
 
