@@ -7,6 +7,6 @@
  {% if actionable_recipient %}<a class="fd-more-it fd-opt" href="#action-return" data-open-details>إرجاع الموضوع للمحيل...</a>{% endif %}
  {% if perms.can_close %}<a class="fd-more-it fd-opt" href="#action-close" data-open-details>إغلاق الموضوع...</a>{% endif %}
  {% else %}{% if perms.can_reopen %}<a class="fd-more-it fd-opt" href="#action-reopen" data-open-details>إعادة فتح...</a>{% endif %}{% if perms.can_manage_access %}<a class="fd-more-it fd-opt" href="#action-access" data-open-details>منح / منع صلاحية اطلاع...</a>{% endif %}{% endif %}
- {% if active_suspension and perms.can_suspend %}<a class="fd-more-it fd-opt" href="#action-resume" data-open-details>استئناف بعد التعليق...</a>{% endif %}
+ {% if active_suspension and perms.can_resume %}<a class="fd-more-it fd-opt" href="#action-resume" data-open-details>استئناف بعد التعليق...</a>{% endif %}
  {% if perms.can_act and referrals and reassign_candidates %}<a class="fd-more-it fd-opt" href="#action-reassign" data-open-details>إعادة تكليف مستلم إحالة...</a>{% endif %}
  </div></div></div></div>
