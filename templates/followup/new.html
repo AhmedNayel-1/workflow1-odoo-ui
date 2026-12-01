@@ -8,11 +8,11 @@
     <div class="nf-actions"><button class="btn primary" type="submit">حفظ وتسجيل الموضوع</button><a class="btn" href="{% url 'followup:list' %}">تجاهل</a></div>
   </div>
   <div class="nf-sheet">
-    <div class="nf-statusbar"><span class="nf-dir"><label class="nf-seg"><input type="radio" name="direction" value="IN" {% if start_dir != "OUT" %}checked{% endif %}><span>وارد</span></label><label class="nf-seg"><input type="radio" name="direction" value="OUT" {% if start_dir == "OUT" %}checked{% endif %}><span>صادر</span></label></span><small class="nf-hint">رقم النظام الداخلي يتولد تلقائيًا بعد الحفظ. <span data-dir="OUT" hidden>الاعتماد يتم على الورق خارج النظام.</span></small></div>
+    <div class="nf-statusbar"><span class="nf-dir"><label class="nf-seg"><input type="radio" name="direction" value="IN" {% if start_dir != "OUT" %}checked{% endif %}><span>وارد</span></label><label class="nf-seg"><input type="radio" name="direction" value="OUT" {% if start_dir == "OUT" %}checked{% endif %}><span>صادر</span></label><label class="nf-seg"><input type="radio" name="direction" value="INT"><span>داخلي</span></label></span><small class="nf-hint">رقم النظام الداخلي يتولد تلقائيًا بعد الحفظ. <span data-dir="INT" hidden>موضوع داخلي بلا جهة وارد/صادر (يأخذ الرقم INT).</span><span data-dir="OUT" hidden>الاعتماد يتم على الورق خارج النظام.</span></small></div>
     <div class="nf-body">
       <section class="nf-sec"><h3 class="nf-sec-h">1. الموضوع</h3>
         <div class="nf-groups">
-          <div class="nf-group">
+          <div class="nf-group" data-dir="IN OUT">
             <label class="nf-f"><span><i data-dir="IN">الوارد من</i><i data-dir="OUT" hidden>الصادر إلى</i></span><select name="origin_type" id="f-ot" required><option value="INTERNAL" selected>جهة داخلية</option><option value="EXTERNAL">جهة خارجية</option></select></label>
             <label class="nf-f" data-origin-box="INTERNAL" hidden><span>الجهة الداخلية</span><select name="origin_unit_id" id="f-ou" data-ac><option value="">— اختر —</option>{% for u in outgoing_internal %}<option value="{{ u.id }}">{{ u.code }} — {{ u.name }}</option>{% endfor %}</select><small class="nf-hint">جهات أعلى أو موازية أو من قطاع آخر، بدون الجهات التابعة لك. اكتب للبحث.</small></label>
             <label class="nf-f" data-origin-box="EXTERNAL" hidden><span>الجهة الخارجية</span><select name="origin_external_id" id="f-oe" data-ac><option value="">— اختر —</option>{% for e in external_entities %}<option value="{{ e.id }}">{{ e.code }} — {{ e.name }}</option>{% endfor %}</select>{% if not external_entities %}<small class="nf-hint">لا توجد جهات خارجية مسجلة. تُضاف من الإعدادات.</small>{% endif %}</label>
@@ -44,7 +44,7 @@
           <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-nf-tab="desc">الوصف</button><button type="button" role="tab" data-nf-tab="files">المرفقات <small>(اختياري)</small></button></div>
           <div class="nf-pane" data-nf-pane="desc"><label class="nf-f nf-wide"><span>الوصف</span><textarea name="description" rows="3"></textarea></label></div>
           <div class="nf-pane" data-nf-pane="files" hidden>
-            <label class="nf-f nf-wide"><span>الملف</span><input type="file" name="initial_attachment" multiple data-subject-files></label>
+            <label class="nf-f nf-wide"><span>الملف</span><input type="file" name="initial_attachment" multiple data-subject-files data-lite-thumbs></label>
             <small class="nf-hint" data-subject-file-count>لم يتم اختيار ملفات</small>
             <label class="nf-f nf-wide"><span>تصنيف المرفق</span><select name="initial_doc_type_id">{% for d in compose_meta.doc_types %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
           </div>
@@ -77,7 +77,7 @@ function clr(l){if(!l)return;l.classList.remove('bad');var e=l.querySelector('.n
 f.addEventListener('input',function(e){clr(e.target.closest('.nf-f'));if(e.target.style)e.target.style.borderBottomColor=''});
 var ot=document.getElementById('f-ot');
 function dir(){var d=f.querySelector('[name=direction]:checked').value;
-f.querySelectorAll('[data-dir]').forEach(function(e){var on=e.dataset.dir===d;e.hidden=!on;if(e.matches('.nf-group,section'))e.querySelectorAll('input,select,textarea').forEach(function(i){i.disabled=!on})});
+f.querySelectorAll('[data-dir]').forEach(function(e){var on=e.dataset.dir.split(' ').indexOf(d)>-1;e.hidden=!on;if(e.matches('.nf-group,section'))e.querySelectorAll('input,select,textarea').forEach(function(i){i.disabled=!on})});
 }
 f.querySelectorAll('[name=direction]').forEach(function(r){r.addEventListener('change',dir)});
 function org(){f.querySelectorAll('[data-origin-box]').forEach(function(b){var on=b.dataset.originBox===ot.value;b.hidden=!on;var s=b.querySelector('select');s._ac.required=on;if(!on){s.value='';s._ac.value='';s._ac.setCustomValidity('')}})}
