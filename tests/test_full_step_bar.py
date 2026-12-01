@@ -122,3 +122,59 @@ class SpecialistStepBar(TestCase):
         self.assertNotIn('value="return"', menu)
         self.assertNotIn("إرجاع للمحيل", menu)
         self.assertIn('value="suspension"', menu)
+
+
+class ResumeParity(TestCase):
+    """استئناف بعد التعليق: نفس الظهور في lite والكامل لمن يملك حق التصرف."""
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def setUp(self):
+        from subjects.models import Subject
+        from subjects.services import SubjectService
+        self.gm = User.objects.get(username="personnel_gm")
+        self.other = User.objects.get(username="transfers_sup")
+        self.s = Subject.objects.order_by("id").first()
+        Subject.objects.filter(id=self.s.id).update(current_owner=self.gm, status="IN_PROGRESS")
+        self.s.refresh_from_db()
+        SubjectService.suspend_subject(subject=self.s, user=self.gm, reason_details="x", required_from="جهة", required_item="مستند")
+
+    def has_resume(self, user):
+        c = client(user.username)
+        full = c.get(f"/subjects/{self.s.id}/", follow=True).content.decode()
+        lite = c.get(f"/followup/subjects/{self.s.id}/").content.decode()
+        return 'href="#action-resume"' in full, 'data-lite-open="dlg-resume"' in lite
+
+    def test_holder_gm_sees_resume_in_both(self):
+        self.assertEqual(self.has_resume(self.gm), (True, True))
+
+    def test_non_holder_sees_none_in_both(self):
+        from subjects.models import Subject
+        Subject.objects.filter(id=self.s.id).update(current_owner=self.other)
+        self.assertEqual(self.has_resume(self.gm), (False, False))
+
+
+class FollowupGrantMigration(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def test_migration_0005_grants_null_users_and_keeps_explicit_lists(self):
+        import importlib
+        from django.apps import apps
+        mig = importlib.import_module("accounts.migrations.0005_grant_followup_default")
+        User.objects.filter(username__in=["hr_sec", "personnel_gm"]).update(allowed_modules=None)
+        User.objects.filter(username="hr_head").update(allowed_modules="admin_comms")
+        mig.grant(apps, None)
+        for u in ("hr_sec", "personnel_gm"):
+            self.assertIn("followup", User.objects.get(username=u).allowed_modules.split(","))
+            self.assertEqual(client(u).get("/followup/").status_code, 200)
+        self.assertEqual(User.objects.get(username="hr_head").allowed_modules, "admin_comms")
+
+    def test_denied_followup_page_shows_full_nav_not_followup_nav(self):
+        User.objects.filter(username="hr_head").update(allowed_modules="admin_comms")
+        r = client("hr_head").get("/followup/")
+        self.assertEqual(r.status_code, 403)
+        self.assertNotIn("followup_navbar", r.content.decode())
+        self.assertNotIn("/followup/subjects/", r.content.decode())
