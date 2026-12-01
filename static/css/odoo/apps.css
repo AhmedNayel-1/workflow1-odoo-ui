@@ -157,3 +157,5 @@ body.lite-ui .guide .eyebrow{color:#714B67}
 body.lite-ui .overlay .modal{border-radius:10px;font-family:inherit}
 body.lite-ui .nf-title{font-family:inherit}
 body.lite-ui .ox-app-name{font-family:inherit}
+
+.fd-more-pop form{margin:0}.fd-opt{display:block;width:100%;text-align:start;background:none;border:0;font:inherit;cursor:pointer;color:inherit}.fd-opt:disabled{color:#a3a8ad;cursor:not-allowed}.fd-opt:disabled:hover{background:none}.fd-more-sep{font-size:11px;color:#8a8f94;padding:6px 14px 2px;border-top:1px solid #eee;margin-top:4px}
