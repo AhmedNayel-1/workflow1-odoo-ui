@@ -156,6 +156,16 @@ def _document_rows(subject, user):
     return rows
 
 
+def _doc_files(user, doc):
+    """ملفات آخر إصدار للمستند (للمعاينة المصغّرة في الخط الزمني)، بشرط صلاحية الاطلاع على المستند."""
+    if not PermissionService.can_view_document(user, doc):
+        return []
+    ver = doc.versions.order_by("-version_number").first()
+    if not ver:
+        return []
+    return [{"url": reverse("documents:attachment_download", args=[a.id]), "name": a.original_filename} for a in ver.attachments.all()[:3]]
+
+
 def _timeline(request, subject):
     from subjects.views import subject_timeline_json
     resp = subject_timeline_json(request, subject.id)
@@ -188,7 +198,7 @@ def _timeline(request, subject):
     for ln in SubjectDocumentLink.objects.filter(subject=subject).select_related("document", "linked_by"):
         evs.append({"at": timezone.localtime(ln.linked_at).strftime("%Y-%m-%d %H:%M"),
                     "who": (ln.linked_by.get_full_name() or ln.linked_by.username) if ln.linked_by else "—", "role": "",
-                    "what": f"ربط المستند ({ln.document.internal_number})", "notes": ln.document.title, "files": [], "kind": "doc"})
+                    "what": f"ربط المستند ({ln.document.internal_number})", "notes": ln.document.title, "files": _doc_files(request.user, ln.document), "kind": "doc"})
     evs.sort(key=lambda e: e["at"], reverse=True)
     return evs
 
@@ -349,6 +359,9 @@ def subject_do(request, subject_id):
     """رفع مستند / إغلاق / إعادة فتح: تمرّ على نفس معالج الصفحة الكاملة بنفس فحوصاتها."""
     if request.POST.get("action") not in DO_ACTIONS:
         raise PermissionDenied("إجراء غير مسموح.")
+    if request.POST.get("action") == "close_subject" and not request.POST.get("closure_outcome", "").strip():
+        messages.error(request, "نتيجة الإغلاق إجبارية. اكتب النتيجة ثم أغلق الموضوع.")
+        return _back(subject_id)
     from subjects.views import subject_detail as full_detail
     full_detail(request, subject_id)
     return _back(subject_id)
@@ -363,6 +376,10 @@ def subject_new(request):
         post = request.POST.copy()
         post["compose_mode"] = "document"
         post["status"] = S.NEW
+        if post.get("direction") == "INT":
+            # داخلي بلا اتجاه: نفس مسار الإنشاء العادي في النظام الكامل (بدون جهة)، ويأخذ الرقم INT
+            post["direction"] = ""
+            post.pop("wizard", None)
         conf = ConfidentialityLevel.objects.filter(is_active=True, overrides_hierarchy=False).order_by("rank").first()
         if conf and not post.get("confidentiality_id"):
             post["confidentiality_id"] = str(conf.id)
@@ -482,7 +499,7 @@ def _report_xlsx(rows):
     ws.sheet_view.rightToLeft = True
     ws.append(["الرقم", "الاتجاه", "الرقم الورقي", "مقدم الطلب", "الموضوع", "الحالة", "القطاع / الوحدة", "عند مين", "تاريخ الإغلاق", "نتيجة الإغلاق", "مبرر الإغلاق"])
     for r in rows:
-        ws.append([r["s"].internal_number, {"IN": "وارد", "OUT": "صادر"}.get(r["s"].direction, ""), r["s"].paper_number, r["s"].applicant_name, r["s"].title, r["status"], r["unit"], r["who"],
+        ws.append([r["s"].internal_number, {"IN": "وارد", "OUT": "صادر"}.get(r["s"].direction, "داخلي"), r["s"].paper_number, r["s"].applicant_name, r["s"].title, r["status"], r["unit"], r["who"],
                    timezone.localtime(r["closed_at"]).strftime("%Y-%m-%d") if r["closed_at"] else "",
                    r["outcome"], r["notes"]])
     buf = BytesIO()
@@ -503,7 +520,7 @@ def subject_pdf(request, subject_id):
         "origin_unit", "origin_external"), id=subject_id)
     if not PermissionService.can_view_subject(request.user, subject):
         raise PermissionDenied("غير مصرح لك بتصدير هذا الموضوع.")
-    d = {"IN": "وارد", "OUT": "صادر"}.get(subject.direction, "")
+    d = {"IN": "وارد", "OUT": "صادر"}.get(subject.direction, "داخلي")
     party = subject.origin_unit.name if subject.origin_unit else (subject.origin_external.name if subject.origin_external else "")
     meta = [
         ("الرقم الداخلي", subject.internal_number), ("الحالة", subject.get_status_display()),
