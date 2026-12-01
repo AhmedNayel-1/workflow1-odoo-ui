@@ -524,6 +524,9 @@ class SubjectService:
         ):
             raise PermissionDenied("ليس لديك صلاحية إغلاق الموضوع.")
 
+        if not (outcome or "").strip():
+            raise ValidationError("نتيجة الإغلاق إجبارية. اكتب النتيجة ثم أغلق الموضوع.")
+
         unmet = cls.validate_closure_requirements(subject)
         if unmet:
             if not exceptional:
