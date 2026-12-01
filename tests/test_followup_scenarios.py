@@ -47,7 +47,7 @@ class TransitionMatrix(Base):
                 s = self.mk(status=frm)
                 r = self.post_status("hr_sec", s, to)
                 s.refresh_from_db()
-                expect = (frm not in FINISHED and to != frm and to in MANUAL_TARGETS and to in ALLOWED_TRANSITIONS.get(frm, set()))
+                expect = (frm not in FINISHED and frm != "SUSPENDED" and to != frm and to in MANUAL_TARGETS and to in ALLOWED_TRANSITIONS.get(frm, set()))
                 changed = s.status == to and to != frm
                 if r.status_code not in (302, 403) or changed != expect:
                     bad.append((frm, to, expect, changed, r.status_code))
@@ -372,13 +372,13 @@ class FileThumbs(Base):
         tl = html.split('id="fd-tl"')[1]
         self.assertIn('fd-ev-file', tl)
         self.assertIn('class="th" src="/documents/attachments/', tl)
-        self.assertIn("lite-thumbs.js", html)
+        self.assertIn("thumbs.js", html)
         self.assertIn("data-lite-thumbs", html)
 
     def test_new_form_has_thumb_input(self):
         html = client("hr_sec").get("/followup/subjects/new/").content.decode()
         self.assertIn("data-lite-thumbs", html)
-        self.assertIn("lite-thumbs.js", html)
+        self.assertIn("thumbs.js", html)
 
 
 class PdfThumbWiring(Base):
@@ -403,6 +403,44 @@ class ThumbJsRobust(TestCase):
     def test_js_has_fallbacks(self):
         import os
         from django.conf import settings
-        js = open(os.path.join(settings.BASE_DIR, "static/js/lite-thumbs.js"), encoding="utf8").read()
+        js = open(os.path.join(settings.BASE_DIR, "static/js/thumbs.js"), encoding="utf8").read()
         for token in ("oxs-btn oxf-btn", "dataset.oxf", "rd.onerror", "img.onerror", "naturalWidth", "new Blob", "addEventListener('input'", "setTimeout(run", "iconFor"):
             self.assertIn(token, js)
+
+
+class SuspendResume(Base):
+    def test_suspend_and_resume_from_lite(self):
+        s = Numbering.make(self, title="للتعليق", direction="IN", origin_type="EXTERNAL", incoming_number="5/5", applicant_name="س")
+        c = client("hr_sec")
+        page = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn('data-lite-open="dlg-suspend"', page)
+        self.assertNotIn('id="dlg-resume"', page)
+        r = c.post(f"/followup/subjects/{s.id}/do/", {"action": "suspend", "reason_details": "ينقص مستند", "required_item": "كشف", "required_from": "الشؤون"}, follow=True)
+        s.refresh_from_db()
+        print("\nSUSPEND ->", s.status)
+        self.assertEqual(s.status, "SUSPENDED")
+        from subjects.models import SubjectSuspension
+        sus = SubjectSuspension.objects.get(subject=s, is_fulfilled=False)
+        page = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn('id="dlg-resume"', page)
+        self.assertNotIn('id="dlg-suspend"', page)
+        c.post(f"/followup/subjects/{s.id}/do/", {"action": "fulfill_suspension", "suspension_id": sus.id, "resume_status": "IN_PROGRESS", "fulfillment_notes": "تم"})
+        s.refresh_from_db(); sus.refresh_from_db()
+        print("RESUME ->", s.status)
+        self.assertEqual(s.status, "IN_PROGRESS")
+        self.assertTrue(sus.is_fulfilled)
+
+    def test_suspend_without_permission_denied(self):
+        s = Numbering.make(self, title="تعليق ممنوع", direction="IN", origin_type="EXTERNAL", incoming_number="4/4", applicant_name="س")
+        from accounts.models import User
+        outsiders = [u.username for u in User.objects.filter(is_superuser=False)[:12] if u.username != "hr_sec"]
+        denied = 0
+        for name in outsiders:
+            set_modules(name, "followup")
+            c = client(name)
+            c.post(f"/followup/subjects/{s.id}/do/", {"action": "suspend", "reason_details": "x"})
+            s.refresh_from_db()
+            if s.status == "SUSPENDED":
+                self.fail(f"{name} علّق موضوعا لا يخصه")
+            denied += 1
+        self.assertTrue(denied)
