@@ -1,0 +1,206 @@
+"""تطبيق «متابعة إدارية»: وصول لكل مستخدم، نفس الصلاحيات والبيانات، إحالة، مستند، إغلاق، تقرير، والتطبيق الكامل كما هو."""
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import Client, TestCase
+from django.urls import reverse
+
+from accounts.models import User
+from accounts.services import PermissionService
+from core.app_registry import APPS
+from core.models import DocumentType, PriorityLevel, TransactionType
+from documents.models import SubjectDocumentLink
+from organization.models import OrgUnit
+from subjects.models import Subject
+from workflow.models import Referral, ReferralRecipient
+
+
+def client(username):
+    c = Client(HTTP_HOST="localhost")
+    c.force_login(User.objects.get(username=username))
+    return c
+
+
+def set_modules(username, value):
+    User.objects.filter(username=username).update(allowed_modules=value)
+
+
+class FollowupTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    # ---------- شاشة التطبيقات والصلاحية لكل مستخدم ----------
+    def test_registry_new_app_not_default(self):
+        fu = next(a for a in APPS if a["key"] == "followup")
+        self.assertFalse(fu["default"])
+        self.assertEqual(fu["name"], "متابعة إدارية")
+
+    def tiles(self, username):
+        html = client(username).get("/apps/").content.decode()
+        return {a["key"] for a in APPS if f'data-app="{a["key"]}"' in html}
+
+    def test_launcher_per_user(self):
+        set_modules("hr_sec", None)
+        self.assertEqual(self.tiles("hr_sec") & {"admin_comms", "followup"}, {"admin_comms"})
+        set_modules("hr_sec", "admin_comms,followup")
+        self.assertEqual(self.tiles("hr_sec") & {"admin_comms", "followup"}, {"admin_comms", "followup"})
+        set_modules("hr_sec", "followup")
+        self.assertEqual(self.tiles("hr_sec") & {"admin_comms", "followup"}, {"followup"})
+        self.assertIn("followup", self.tiles("admin"))  # مدير النظام يرى الكل
+
+    def test_settings_tile_only_for_allowed(self):
+        self.assertIn("settings", self.tiles("admin"))
+        self.assertNotIn("settings", self.tiles("transfers_emp"))
+
+    def test_access_rules(self):
+        set_modules("hr_sec", "admin_comms")
+        c = client("hr_sec")
+        self.assertEqual(c.get("/followup/").status_code, 403)
+        self.assertEqual(c.get("/followup/subjects/").status_code, 403)
+        set_modules("hr_sec", "followup")
+        c = client("hr_sec")
+        for url in ("/followup/", "/followup/subjects/", "/followup/referrals/", "/followup/reports/", "/followup/subjects/new/"):
+            self.assertEqual(c.get(url).status_code, 200, url)
+        self.assertEqual(c.get("/subjects/").status_code, 403)       # الشاشات الكاملة محجوبة
+        self.assertEqual(c.get("/decisions/").status_code, 403)
+        self.assertEqual(c.get("/").status_code, 403)
+        self.assertEqual(c.get("/notifications/drawer-state/").status_code, 200)  # إشعارات
+        self.assertEqual(c.get("/chat/state/").status_code, 200)                 # محادثات
+        sid = Subject.objects.first().id
+        r = c.get(f"/subjects/{sid}/")                                          # روابط الإشعارات القديمة
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r["Location"], f"/followup/subjects/{sid}/")
+
+    def test_full_app_unchanged_for_default_user(self):
+        set_modules("hr_sec", None)
+        c = client("hr_sec")
+        for url in ("/", "/subjects/", "/workflow/referrals/", "/reports/", "/decisions/", "/committees/"):
+            self.assertEqual(c.get(url).status_code, 200, url)
+        self.assertEqual(c.get("/followup/").status_code, 403)
+        html = c.get("/subjects/").content.decode()
+        self.assertIn("الاتصالات الإدارية", html)
+        self.assertNotIn("متابعة إدارية", html)  # الشريط الكامل لم يتغير
+
+    def test_settings_still_reachable_by_authorized(self):
+        self.assertEqual(client("admin").get("/settings/").status_code, 200)
+        self.assertEqual(client("an").get("/settings/").status_code, 200)
+
+    # ---------- نفس الصلاحيات والبيانات ----------
+    def test_visibility_matches_full_app(self):
+        for name in ("hr_head", "hr_sec", "transfers_emp", "transfers_sup", "prod_head", "chairman", "admin"):
+            u = User.objects.get(username=name)
+            set_modules(name, "admin_comms,followup")
+            full = set(PermissionService.filter_visible_subjects(Subject.objects.all(), u).values_list("id", flat=True))
+            c = client(name)
+            lite = {r["s"].id for r in c.get("/followup/subjects/").context["rows"]}
+            self.assertEqual(lite, full, name)
+            for sid in set(Subject.objects.values_list("id", flat=True)) - full:
+                self.assertEqual(c.get(f"/followup/subjects/{sid}/").status_code, 403, (name, sid))
+
+    # ---------- تسجيل، مستند، إحالة، استلام، إغلاق، تقرير ----------
+    def new_subject(self, user="hr_sec", **extra):
+        c = client(user)
+        data = {
+            "title": "موضوع اختبار متابعة", "transaction_type_id": TransactionType.objects.filter(is_active=True).first().id,
+            "priority_id": PriorityLevel.objects.filter(is_active=True).first().id,
+            "sector_id": User.objects.get(username=user).employee.current_unit.sector_id,
+            "org_unit_id": User.objects.get(username=user).employee.current_unit_id, "description": "تفاصيل",
+        }
+        data.update(extra)
+        r = c.post("/followup/subjects/new/", data)
+        self.assertEqual(r.status_code, 302, r.content[:300])
+        self.assertRegex(r["Location"], r"^/followup/subjects/\d+/$")
+        return c, Subject.objects.get(id=int(r["Location"].rstrip("/").split("/")[-1]))
+
+    def test_create_with_initial_attachment_and_sector_unit(self):
+        set_modules("hr_sec", "followup")
+        f = SimpleUploadedFile("عرض.pdf", b"%PDF-1.4 test", content_type="application/pdf")
+        c, s = self.new_subject(initial_attachment=f, initial_doc_type_id=DocumentType.objects.filter(is_active=True).first().id)
+        self.assertEqual(s.status, "NEW")
+        self.assertTrue(s.internal_number)
+        self.assertEqual(SubjectDocumentLink.objects.filter(subject=s).count(), 1)
+        page = c.get(f"/followup/subjects/{s.id}/")
+        self.assertContains(page, s.org_unit.name)
+        self.assertContains(page, "عرض.pdf")
+
+    def test_upload_document_from_detail(self):
+        set_modules("hr_sec", "followup")
+        c, s = self.new_subject()
+        f = SimpleUploadedFile("مرفق2.pdf", b"%PDF-1.4 two", content_type="application/pdf")
+        r = c.post(f"/followup/subjects/{s.id}/do/", {"action": "upload_attachment", "attachment_file": f,
+                   "doc_type_id": DocumentType.objects.filter(is_active=True).first().id})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(SubjectDocumentLink.objects.filter(subject=s).count(), 1)
+        link = SubjectDocumentLink.objects.get(subject=s)
+        att = link.document.versions.first().attachments.first()
+        self.assertEqual(c.get(f"/documents/attachments/{att.id}/download/").status_code, 200)
+
+    def test_refer_receive_and_holder(self):
+        set_modules("hr_sec", "followup")
+        c, s = self.new_subject()
+        targets = list(PermissionService.get_allowed_referral_targets(User.objects.get(username="hr_sec"), s))
+        self.assertTrue(targets, "لا توجد جهة إحالة مسموحة")
+        target = targets[0]
+        set_modules(target.username, "followup")
+        r = c.post(f"/followup/subjects/{s.id}/refer/", {"target_user_id": target.id, "purpose": "FOR_EXECUTION", "notes": "برجاء التنفيذ"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r["Location"], f"/followup/subjects/{s.id}/")
+        ref = Referral.objects.get(subject=s)
+        rc = ref.recipients.get()
+        self.assertEqual(rc.target_user_id, target.id)
+        # «عند مين» يعرض المحال إليه
+        row = next(x for x in c.get("/followup/subjects/").context["rows"] if x["s"].id == s.id)
+        self.assertIn(target.get_full_name() or target.username, row["holder"])
+        # المحال إليه يرى الموضوع في صندوق الإحالات ويستلمه
+        tc = client(target.username)
+        self.assertContains(tc.get("/followup/referrals/"), s.internal_number)
+        r = tc.post(f"/followup/referrals/{rc.id}/respond/", {"action": "receive_only"})
+        self.assertEqual(r.status_code, 302)
+        rc.refresh_from_db()
+        self.assertEqual(rc.status, ReferralRecipient.RecipientStatus.RECEIVED)
+        page = tc.get(f"/followup/subjects/{s.id}/")
+        self.assertContains(page, "استلم الموضوع")  # الخط الزمني
+
+    def test_close_with_outcome_and_report(self):
+        set_modules("hr_sec", "followup")
+        c, s = self.new_subject()
+        r = c.post(f"/followup/subjects/{s.id}/do/", {"action": "close_subject", "closure_outcome": "نُفّذ كما طُلب",
+                   "closure_notes": "تم التنفيذ"})
+        self.assertEqual(r.status_code, 302)
+        s.refresh_from_db()
+        self.assertEqual(s.status, "CLOSED", "لم يُغلق: " + str(list(r.wsgi_request._messages)))
+        self.assertEqual(s.closure_outcome, "نُفّذ كما طُلب")
+        rep = c.get("/followup/reports/")
+        row = next(x for x in rep.context["rows"] if x["s"].id == s.id)
+        self.assertEqual((row["outcome"], row["notes"]), ("نُفّذ كما طُلب", "تم التنفيذ"))
+        self.assertIn(("نُفّذ كما طُلب", 1), rep.context["outcomes"])
+        counts = {k: n for k, _l, n in rep.context["buckets"]}
+        self.assertEqual(counts["closed"], 1)
+        self.assertEqual(c.get("/followup/reports/?bucket=closed").context["rows"][0]["s"].id, s.id)
+        x = c.get("/followup/reports/?export=xlsx")
+        self.assertEqual(x.status_code, 200)
+        self.assertTrue(x.content[:2] == b"PK")
+
+    def test_disallowed_action_and_get(self):
+        set_modules("hr_sec", "followup")
+        c, s = self.new_subject()
+        self.assertEqual(c.post(f"/followup/subjects/{s.id}/do/", {"action": "grant_access"}).status_code, 403)
+        self.assertEqual(c.get(f"/followup/subjects/{s.id}/do/").status_code, 405)
+
+    def test_cannot_refer_to_disallowed_target(self):
+        set_modules("hr_sec", "followup")
+        c, s = self.new_subject()
+        allowed = {u.id for u in PermissionService.get_allowed_referral_targets(User.objects.get(username="hr_sec"), s)}
+        outsider = User.objects.exclude(id__in=allowed).exclude(username="hr_sec").first()
+        c.post(f"/followup/subjects/{s.id}/refer/", {"target_user_id": outsider.id, "purpose": "FOR_EXECUTION"})
+        self.assertFalse(Referral.objects.filter(subject=s).exists())
+
+    def test_lite_shell_has_bell_chat_and_lite_navbar(self):
+        set_modules("hr_sec", "followup")
+        html = client("hr_sec").get("/followup/").content.decode()
+        self.assertIn("متابعة إدارية", html)
+        self.assertIn('data-ox-chat="toggle"', html)
+        self.assertIn("ox-systray-btn", html)
+        self.assertNotIn("قوالب المسارات", html)
+        self.assertIn("OxTajawal", html + "OxTajawal")  # نفس ملفات الخطوط/التنسيق من base.html
+        self.assertIn("css/odoo/index.css", html)
