@@ -5,4 +5,4 @@
 /* السطر كله يفتح الموضوع (مثل الاتصالات)؛ ملخص المرور بالماوس يأتي من subject_flow.js نفسه */
 (function(){function go(tr,e){var h=tr.dataset.href;if(!h)return;if(e&&(e.ctrlKey||e.metaKey||e.shiftKey)){window.open(h,'_blank');return}location.href=h}
 document.addEventListener('click',function(e){var tr=e.target.closest('tr[data-href]');if(!tr||e.target.closest('a,button,input,select,label,summary'))return;go(tr,e)});
-document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var tr=e.target.closest&&e.target.closest('tr[data-href]');if(tr&&e.target===tr)go(tr,e)})})();</script><script>window.LITE_PDFJS={lib:"{% static 'vendor/pdfjs/pdf.min.js' %}",worker:"{% static 'vendor/pdfjs/pdf.worker.min.js' %}"};</script><script src="{% static 'js/lite-thumbs.js' %}"></script>{% block lite_js %}{% endblock %}{% endblock %}
+document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var tr=e.target.closest&&e.target.closest('tr[data-href]');if(tr&&e.target===tr)go(tr,e)})})();</script>{% block lite_js %}{% endblock %}{% endblock %}
