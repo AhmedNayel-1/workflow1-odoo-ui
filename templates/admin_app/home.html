@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui_extras %}
+{% block title %}الإدارة{% endblock %}
+{% block rail %}{% endblock %}
+{% block cp %}{% endblock %}
+{% block content %}
+<section class="ox-apps" aria-label="الإدارة">
+  <a class="ox-app" href="{% url 'workflow:templates_list' %}"><span class="ox-app-icon">{% icon 'flow' %}</span><span class="ox-app-name">قوالب المسارات</span></a>
+  <a class="ox-app" href="{% url 'organization:org_tree' %}"><span class="ox-app-icon">{% icon 'tree' %}</span><span class="ox-app-name">الهيكل التنظيمي</span></a>
+  <a class="ox-app" href="{% url 'accounts:delegations' %}"><span class="ox-app-icon">{% icon 'usercheck' %}</span><span class="ox-app-name">الإنابات والسكرتارية</span></a>
+  {% if can_manage_users_scoped %}<a class="ox-app" href="{% url 'accounts:users_list' %}"><span class="ox-app-icon">{% icon 'users' %}</span><span class="ox-app-name">إدارة المستخدمين</span></a>{% endif %}
+  {% if can_view_audit %}<a class="ox-app" href="{% url 'audit:audit_log' %}"><span class="ox-app-icon">{% icon 'shield' %}</span><span class="ox-app-name">سجل التدقيق</span></a>{% endif %}
+  {% if request.user.is_superuser %}
+  <a class="ox-app" href="{% url 'accounts:permissions_matrix' %}"><span class="ox-app-icon">{% icon 'lock' %}</span><span class="ox-app-name">مصفوفة الصلاحيات</span></a>
+  <a class="ox-app" href="{% url 'core:db_admin' %}"><span class="ox-app-icon">{% icon 'db' %}</span><span class="ox-app-name">قاعدة البيانات</span></a>
+  {% endif %}
+  <a class="ox-app" href="{% url 'core:settings' %}"><span class="ox-app-icon">{% icon 'cog' %}</span><span class="ox-app-name">الإعدادات</span></a>
+  <a class="ox-app" href="{% url 'core:user_guide' %}"><span class="ox-app-icon">{% icon 'help' %}</span><span class="ox-app-name">دليل الاستخدام</span></a>
+</section>
+{% endblock %}
