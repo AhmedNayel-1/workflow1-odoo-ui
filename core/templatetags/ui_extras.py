@@ -196,3 +196,21 @@ def perm_name_ar(code):
 def split(value, sep=","):
     """تقسيم نص إلى قائمة (لمحدد حجم الصفحة)."""
     return str(value).split(sep)
+
+
+_ADMIN_VIEWS = {"accounts:users_list", "accounts:bulk_users", "accounts:permissions_matrix", "accounts:delegations"}
+
+
+@register.simple_tag(takes_context=True)
+def nav_app(context):
+    """أي شريط تنقل يظهر: followup / administration / full."""
+    from core.modules import module_for_path
+    request = context.get("request")
+    if request is None:
+        return "full"
+    m = getattr(request, "resolver_match", None)
+    if m and m.app_name == "followup":
+        return "followup"
+    if module_for_path(request.path) == "administration" or (m and m.view_name in _ADMIN_VIEWS):
+        return "administration"
+    return "full"
