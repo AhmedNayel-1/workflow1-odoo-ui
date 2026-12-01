@@ -1,0 +1,14 @@
+{% load ui_extras %}{% with v=request.resolver_match.view_name %}
+<button type="button" class="mobile-menu-toggle" data-nav-toggle aria-expanded="false" aria-controls="od-main-nav" aria-label="فتح القائمة">{% icon 'menu' %}</button>
+<a class="ox-apps-btn" href="{% url 'core:apps' %}" aria-label="كل التطبيقات" title="كل التطبيقات">{% icon 'grid' %}</a>
+<a class="ox-brand" href="{% url 'core:admin_home' %}"><span class="ox-brand-logo" aria-hidden="true"></span><span>الإدارة</span></a>
+<nav class="ox-menus" id="od-main-nav" aria-label="القوائم">
+  <a class="ox-menu-btn"{% if v == 'core:admin_home' %} aria-current="page"{% endif %} href="{% url 'core:admin_home' %}">الرئيسية</a>
+  <a class="ox-menu-btn"{% if v == 'workflow:templates_list' %} aria-current="page"{% endif %} href="{% url 'workflow:templates_list' %}">قوالب المسارات</a>
+  <a class="ox-menu-btn"{% if v == 'organization:org_tree' %} aria-current="page"{% endif %} href="{% url 'organization:org_tree' %}">الهيكل التنظيمي</a>
+  <a class="ox-menu-btn"{% if v == 'accounts:delegations' %} aria-current="page"{% endif %} href="{% url 'accounts:delegations' %}">الإنابات والسكرتارية</a>
+  {% if can_manage_users_scoped %}<a class="ox-menu-btn"{% if v == 'accounts:users_list' %} aria-current="page"{% endif %} href="{% url 'accounts:users_list' %}">المستخدمون</a>{% endif %}
+  {% if can_view_audit %}<a class="ox-menu-btn"{% if v == 'audit:audit_log' %} aria-current="page"{% endif %} href="{% url 'audit:audit_log' %}">سجل التدقيق</a>{% endif %}
+  <a class="ox-menu-btn"{% if v == 'core:settings' %} aria-current="page"{% endif %} href="{% url 'core:settings' %}">الإعدادات</a>
+</nav>
+{% endwith %}
