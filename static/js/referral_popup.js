@@ -7,6 +7,7 @@
     var path = a.getAttribute("href").split("?")[0];
     if (!re.test(path) || typeof HTMLDialogElement === "undefined") return;
     e.preventDefault();
+    e.stopImmediatePropagation(); /* لا يلتقطها معالج التأكيد العام قبل فتح النافذة */
     fetch(path + "?partial=1", { credentials: "same-origin" }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.text();
@@ -23,5 +24,5 @@
       document.body.appendChild(d);
       d.showModal();
     }).catch(function () { window.location.href = a.href; });
-  });
+  }, true);
 })();
