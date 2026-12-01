@@ -2,7 +2,8 @@
 {% block title %}{{ subject.internal_number }}{% endblock %}
 {% block heading %}<span class="crumb"><a href="{% url 'followup:list' %}">الموضوعات</a> /</span> <bdi dir="ltr">{{ subject.internal_number }}</bdi>{% endblock %}
 {% block content %}
-<nav class="fd-tabs" aria-label="مراحل الموضوع"><a href="#sec-documents">التسجيل والمرفقات</a><a href="#fd-tl">الإحالة والتوجيه</a><a href="#fd-tl">التوزيع على المختص</a><a class="on" href="#">الحالة الحالية: {{ subject.get_status_display }}</a>{% if can_close %}<a href="#" data-lite-open="dlg-close">الإغلاق والأرشفة</a>{% else %}<a href="#fd-tl">الإغلاق والأرشفة</a>{% endif %}</nav>
+<div class="fd-head"><div class="fd-statusbar" role="list" aria-label="حالة الموضوع">{% for st in steps %}<{% if st.code == "CLOSED" and can_close and not st.current %}button type="button" data-lite-open="dlg-close"{% else %}span{% endif %} class="fd-step{% if st.current %} on{% endif %}{% if not st.visited %} idle{% endif %}" role="listitem">{{ st.label }}{% if st.span %} <small>{{ st.span }}</small>{% endif %}</{% if st.code == "CLOSED" and can_close and not st.current %}button{% else %}span{% endif %}>{% endfor %}
+ {% if steps_more %}<div class="fd-more"><button type="button" class="fd-step fd-more-btn" aria-haspopup="true">...</button><div class="fd-more-pop" hidden>{% for st in steps_more %}<div class="fd-more-it{% if not st.visited %} idle{% endif %}">{{ st.label }}{% if st.span %} <small>{{ st.span }}</small>{% endif %}</div>{% endfor %}</div></div>{% endif %}</div></div>
 <div class="fd">
 <div class="fd-main"><div class="fd-card">
 <section class="fd-panel fd-act"><div class="fd-act-info">
@@ -67,7 +68,7 @@
  <label class="fld"><span>التصنيف</span><select class="in" name="doc_type_id">{% for d in doc_types %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
  <label class="fld"><span>الملف</span><input class="in" type="file" name="attachment_file" multiple required></label></div></div><div class="modal-f"><span class="grow"></span><button class="btn ghost" type="button" data-lite-close>إلغاء</button><button class="btn primary" type="submit">رفع</button></div></form></div></div>{% endif %}
 {% endblock %}
-{% block lite_js %}<script>document.body.classList.add('fd-page');document.addEventListener('click',function(e){var o=e.target.closest('[data-lite-open]');if(o){var d=document.getElementById(o.dataset.liteOpen);if(d)d.classList.add('open');return}if(e.target.closest('[data-lite-close]')){var ov=e.target.closest('.overlay');if(ov)ov.classList.remove('open')}});
+{% block lite_js %}<script>document.body.classList.add('fd-page');(function(){var b=document.querySelector('.fd-more-btn'),p=document.querySelector('.fd-more-pop');if(!b)return;b.addEventListener('click',function(e){e.stopPropagation();p.hidden=!p.hidden});document.addEventListener('click',function(){p.hidden=true})})();document.addEventListener('click',function(e){var o=e.target.closest('[data-lite-open]');if(o){var d=document.getElementById(o.dataset.liteOpen);if(d)d.classList.add('open');return}if(e.target.closest('[data-lite-close]')){var ov=e.target.closest('.overlay');if(ov)ov.classList.remove('open')}});
 (function(){var q=document.getElementById('fd-q'),chips=document.querySelectorAll('[data-fd-f]'),evs=document.querySelectorAll('.fd-ev'),none=document.querySelector('.fd-none'),f='all';
 function nz(t){return String(t||'').toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')}
 function apply(){var t=nz(q.value.trim()),n=0;evs.forEach(function(e){var ok=(f==='all'||e.dataset.fdKind===f)&&(!t||nz(e.textContent).indexOf(t)>-1);e.hidden=!ok;if(ok)n++});if(none)none.hidden=n>0||!evs.length}
