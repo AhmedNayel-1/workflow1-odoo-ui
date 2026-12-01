@@ -372,13 +372,13 @@ class FileThumbs(Base):
         tl = html.split('id="fd-tl"')[1]
         self.assertIn('fd-ev-file', tl)
         self.assertIn('class="th" src="/documents/attachments/', tl)
-        self.assertIn("lite-thumbs.js", html)
+        self.assertIn("thumbs.js", html)
         self.assertIn("data-lite-thumbs", html)
 
     def test_new_form_has_thumb_input(self):
         html = client("hr_sec").get("/followup/subjects/new/").content.decode()
         self.assertIn("data-lite-thumbs", html)
-        self.assertIn("lite-thumbs.js", html)
+        self.assertIn("thumbs.js", html)
 
 
 class PdfThumbWiring(Base):
@@ -403,6 +403,6 @@ class ThumbJsRobust(TestCase):
     def test_js_has_fallbacks(self):
         import os
         from django.conf import settings
-        js = open(os.path.join(settings.BASE_DIR, "static/js/lite-thumbs.js"), encoding="utf8").read()
+        js = open(os.path.join(settings.BASE_DIR, "static/js/thumbs.js"), encoding="utf8").read()
         for token in ("oxs-btn oxf-btn", "dataset.oxf", "rd.onerror", "img.onerror", "naturalWidth", "new Blob", "addEventListener('input'", "setTimeout(run", "iconFor"):
             self.assertIn(token, js)
