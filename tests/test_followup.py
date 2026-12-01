@@ -288,7 +288,7 @@ class ReferOnCreateTests(TestCase):
     def test_form_shows_referral_section_with_tree(self):
         set_modules("hr_sec", "followup")
         html = client("hr_sec").get("/followup/subjects/new/").content.decode()
-        self.assertIn("3. الإحالة", html)
+        self.assertIn("2. الإحالة", html)
 
     def test_create_and_refer_in_one_step(self):
         set_modules("hr_sec", "followup")
@@ -326,3 +326,50 @@ class ReferOnCreateTests(TestCase):
         tid = self.pick_target("hr_sec")
         client("hr_sec").post("/followup/subjects/new/", self.form_data("hr_sec", route_user_ids=[tid], route_purpose="BOGUS"))
         self.assertEqual(Referral.objects.get(subject__title="إنشاء وإحالة").purpose, "FOR_EXECUTION")
+
+
+class IncomingFieldsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def base(self):
+        u = User.objects.get(username="hr_sec")
+        return {"wizard": "1", "title": "وارد ورقي", "transaction_type_id": TransactionType.objects.filter(is_active=True).first().id,
+                "priority_id": PriorityLevel.objects.filter(is_active=True).first().id,
+                "sector_id": u.employee.current_unit.sector_id, "org_unit_id": u.employee.current_unit_id}
+
+    def test_form_has_origin_section_and_fields(self):
+        set_modules("hr_sec", "followup")
+        html = client("hr_sec").get("/followup/subjects/new/").content.decode()
+        for t in ("1. الموضوع", 'name="incoming_number"', 'name="received_date"', 'name="applicant_name"', 'name="direction"', 'name="origin_type"', 'name="outgoing_paper_number"'):
+            self.assertIn(t, html)
+
+    def test_incoming_saved_with_paper_number_and_applicant(self):
+        set_modules("hr_sec", "followup")
+        from organization.models import ExternalEntity
+        ext = ExternalEntity.objects.filter(is_active=True).first() or ExternalEntity.objects.create(code="X1", name="جهة اختبار")
+        d = self.base(); d.update(direction="IN", origin_type="EXTERNAL", origin_external_id=ext.id, incoming_number="123/ب", applicant_name="أحمد مقدم")
+        c = client("hr_sec"); r = c.post("/followup/subjects/new/", d)
+        self.assertEqual(r.status_code, 302)
+        s = Subject.objects.get(title="وارد ورقي")
+        self.assertEqual((s.direction, s.incoming_number, s.applicant_name, s.origin_external_id), ("IN", "123/ب", "أحمد مقدم", ext.id))
+        page = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn("123/ب", page); self.assertIn("أحمد مقدم", page)
+        self.assertIn("123/ب", c.get("/followup/subjects/").content.decode())
+
+    def test_outgoing_saved(self):
+        set_modules("hr_sec", "followup")
+        from organization.models import ExternalEntity
+        ext = ExternalEntity.objects.filter(is_active=True).first() or ExternalEntity.objects.create(code="X1", name="جهة اختبار")
+        d = self.base(); d.update(title="صادر ورقي", direction="OUT", origin_type="EXTERNAL", origin_external_id=ext.id, outgoing_paper_number="55/ص", signer_name="المدير")
+        client("hr_sec").post("/followup/subjects/new/", d)
+        s = Subject.objects.get(title="صادر ورقي")
+        self.assertEqual((s.direction, s.outgoing_paper_number, s.signer_name), ("OUT", "55/ص", "المدير"))
+        self.assertTrue(s.outgoing_auto_number)
+
+    def test_missing_origin_rejected(self):
+        set_modules("hr_sec", "followup")
+        d = self.base(); d.update(direction="IN", origin_type="EXTERNAL")
+        client("hr_sec").post("/followup/subjects/new/", d)
+        self.assertFalse(Subject.objects.filter(title="وارد ورقي").exists())
