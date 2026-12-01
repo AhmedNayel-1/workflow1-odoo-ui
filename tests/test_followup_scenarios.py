@@ -204,7 +204,12 @@ class CloseReopen(Base):
         s = Numbering.make(self, title="للإغلاق", direction="IN", origin_type="EXTERNAL", incoming_number="9/9", applicant_name="س")
         c = client("hr_sec")
         c.post(f"/followup/subjects/{s.id}/do/", {"action": "close_subject", "closure_outcome": "", "closure_notes": ""})
-        s.refresh_from_db(); st_empty = s.status  # النتيجة اختيارية في النظام الكامل أيضا
+        s.refresh_from_db(); st_empty = s.status
+        self.assertEqual(st_empty, "NEW", "النتيجة إجبارية في lite")
+        c.post(f"/followup/subjects/{s.id}/do/", {"action": "close_subject", "closure_outcome": "   ", "closure_notes": "x"})
+        s.refresh_from_db(); self.assertEqual(s.status, "NEW", "مسافات فقط")
+        r = c.post(f"/followup/subjects/{s.id}/do/", {"action": "close_subject", "closure_outcome": "نُفّذ", "closure_notes": ""}, follow=True)
+        s.refresh_from_db()
         print("\nCLOSE empty outcome ->", st_empty, "| with outcome ->", s.status)
         self.assertEqual(s.status, "CLOSED")
         # لا تغيير حالة من الشريط بعد الإغلاق
@@ -261,10 +266,22 @@ class Numbering(Base):
         a = self.make(title="وارد س", direction="IN", origin_type="EXTERNAL", incoming_number="1/1", applicant_name="س")
         b = self.make(title="صادر س", direction="OUT", origin_type="EXTERNAL", outgoing_paper_number="2/2", signer_name="م")
         c = self.make(title="داخلي س", direction="IN", origin_type="INTERNAL", incoming_number="3/3", applicant_name="س")
-        r = client("hr_sec").post("/followup/subjects/new/", {"wizard": "1", "title": "بدون اتجاه س"})
-        self.assertFalse(Subject.objects.filter(title="بدون اتجاه س").exists())
+        d = self.make(title="داخلي بلا اتجاه", direction="INT", applicant_name="ص")
+        self.assertTrue(d.internal_number.startswith("INT-"), d.internal_number)
+        self.assertEqual((d.direction, d.status, d.incoming_number), ("", "NEW", ""))
+        e = self.make(title="داخلي ثان", direction="INT")
+        self.assertNotEqual(d.internal_number, e.internal_number)
+        page = client("hr_sec").get(f"/followup/subjects/{d.id}/").content.decode()
+        self.assertIn("داخلي", page); self.assertIn(d.internal_number, page)
+        form = client("hr_sec").get("/followup/subjects/new/").content.decode()
+        self.assertIn('name="direction" value="INT"', form)
+        self.assertEqual(client("hr_sec").get(f"/followup/subjects/{d.id}/pdf/").status_code, 200)
+        self.assertEqual(client("hr_sec").get("/followup/reports/?export=xlsx").status_code, 200)
+        # يمكن تغيير حالته مثل غيره
+        self.post_status("hr_sec", d, "IN_PROGRESS"); d.refresh_from_db()
+        self.assertEqual(d.status, "IN_PROGRESS")
         d = c
-        print("\nNUMBERING:", a.internal_number, b.internal_number, c.internal_number, d.internal_number, "| out auto:", b.outgoing_auto_number)
+        print("\nNUMBERING:", a.internal_number, b.internal_number, c.internal_number, "| out auto:", b.outgoing_auto_number)
         self.assertTrue(a.internal_number.startswith("IN-"))
         self.assertTrue(b.internal_number.startswith("OUT-") or b.outgoing_auto_number)
         self.assertEqual(len({a.internal_number, b.internal_number, c.internal_number}), 3)
@@ -320,3 +337,45 @@ class DropdownOnFinished(Base):
         html = c.get(f"/followup/subjects/{s.id}/").content.decode()
         self.assertIn("إعادة فتح...", html)
         self.assertNotIn("قيد التنفيذ</button>", html.split('class="fd-more-pop"')[1].split("</div></div>")[0])
+
+
+class CloseOutcomeMandatory(Base):
+    def test_message_and_dialog_markup(self):
+        s = Numbering.make(self, title="لرسالة الإغلاق", direction="IN", origin_type="EXTERNAL", incoming_number="7/7", applicant_name="س")
+        c = client("hr_sec")
+        r = c.post(f"/followup/subjects/{s.id}/do/", {"action": "close_subject", "closure_outcome": "", "closure_notes": "x"}, follow=True)
+        self.assertIn("نتيجة الإغلاق إجبارية", " ".join(str(m) for m in r.context["messages"]))
+        s.refresh_from_db(); self.assertEqual(s.status, "NEW")
+        html = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn('name="closure_outcome" required', html)
+
+
+class FileThumbs(Base):
+    def test_filter_kinds(self):
+        from followup.templatetags.lite_files import file_kind, file_ext
+        self.assertEqual(file_kind("a.PNG"), "img"); self.assertEqual(file_kind("x", "image/jpeg"), "img")
+        self.assertEqual(file_kind("a.pdf"), "pdf"); self.assertEqual(file_kind("a.docx"), "word")
+        self.assertEqual(file_kind("a.xlsx"), "excel"); self.assertEqual(file_kind("a.bin"), "file")
+        self.assertEqual(file_ext("عرض.pdf"), "PDF")
+
+    def test_detail_shows_thumbs_for_image_and_pdf_and_timeline(self):
+        s = self.mk()
+        c = client("hr_sec")
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+        for name, data, mime in (("صورة.png", png, "image/png"), ("عقد.pdf", b"%PDF-1.4 x", "application/pdf")):
+            c.post(f"/followup/subjects/{s.id}/do/", {"action": "upload_attachment", "attachment_file": SimpleUploadedFile(name, data, content_type=mime),
+                   "doc_type_id": DocumentType.objects.filter(is_active=True).first().id})
+        html = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn('class="th" src="/documents/attachments/', html)      # صورة فعلية
+        self.assertIn("th-k th-pdf", html)                                  # أيقونة PDF
+        self.assertIn('class="fd-file"', html)
+        tl = html.split('id="fd-tl"')[1]
+        self.assertIn('fd-ev-file', tl)
+        self.assertIn('class="th" src="/documents/attachments/', tl)
+        self.assertIn("lite-thumbs.js", html)
+        self.assertIn("data-lite-thumbs", html)
+
+    def test_new_form_has_thumb_input(self):
+        html = client("hr_sec").get("/followup/subjects/new/").content.decode()
+        self.assertIn("data-lite-thumbs", html)
+        self.assertIn("lite-thumbs.js", html)
