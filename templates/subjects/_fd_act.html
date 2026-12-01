@@ -7,7 +7,7 @@
   {% if perms.can_act %}<a class="btn" href="#action-upload" data-open-details>{% icon 'upload' 'sm' %} رفع مستند</a>{% endif %}
   {% if perms.can_edit %}<a class="btn" href="#action-edit" data-open-details>{% icon 'edit' 'sm' %} تعديل البيانات</a>{% endif %}
   {% if perms.can_suspend and subject.status != "SUSPENDED" %}<a class="btn" href="#action-suspend" data-open-details>{% icon 'clock' 'sm' %} تعليق</a>{% endif %}
-  {% if active_suspension and perms.can_suspend %}<a class="btn primary" href="#action-resume" data-open-details>{% icon 'refresh' 'sm' %} استئناف بعد التعليق</a>{% endif %}
+  {% if active_suspension and perms.can_resume %}<a class="btn primary" href="#action-resume" data-open-details>{% icon 'refresh' 'sm' %} استئناف بعد التعليق</a>{% endif %}
   {% if perms.can_close %}<a class="btn" href="#action-close" data-open-details>{% icon 'archive' 'sm' %} إغلاق الموضوع</a>{% endif %}
   {% if perms.can_memo %}<a class="btn" href="#action-memo" data-open-details>{% icon 'note' 'sm' %} إعداد مذكرة</a>{% endif %}
   {% if perms.can_annotate %}<a class="btn" href="#action-annotation" data-open-details>{% icon 'edit' 'sm' %} إضافة تأشيرة</a>{% endif %}
