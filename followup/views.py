@@ -187,6 +187,49 @@ def _timeline(request, subject):
     return evs
 
 
+def _fmt_span(sec):
+    m = int(sec // 60)
+    if m < 1:
+        return "أقل من دقيقة"
+    if m < 60:
+        return f"{m} د"
+    h = m // 60
+    if h < 24:
+        return f"{h} س"
+    return f"{h // 24} يوم"
+
+
+def _status_steps(subject):
+    """خطوات شريط الحالة: الحالات التي مر بها الموضوع فعلاً من SubjectStatusHistory مع المدة في كل حالة."""
+    from subjects.models import SubjectStatusHistory
+    hist = list(SubjectStatusHistory.objects.filter(subject=subject).order_by("changed_at"))
+    now = timezone.now()
+    segs = []
+    cur, since = subject.status, subject.created_at
+    if hist:
+        if hist[0].from_status:
+            cur = hist[0].from_status
+        else:
+            cur, since, hist = hist[0].to_status, hist[0].changed_at, hist[1:]
+    for h in hist:
+        segs.append((cur, (h.changed_at - since).total_seconds()))
+        cur, since = h.to_status, h.changed_at
+    segs.append((cur, (now - since).total_seconds()))
+    order, secs = [], {}
+    for st, sec in segs:
+        if st not in secs:
+            order.append(st)
+        secs[st] = secs.get(st, 0) + max(sec, 0)
+    labels = dict(Subject.Status.choices)
+    steps = [{"code": st, "label": labels.get(st, st), "span": _fmt_span(secs[st]), "current": st == subject.status, "visited": True} for st in order]
+    for st in (S.IN_PROGRESS, S.CLOSED):
+        if st not in secs:
+            steps.append({"code": st, "label": labels.get(st, st), "span": "", "current": False, "visited": False})
+    cur_i = next((i for i, x in enumerate(steps) if x["current"]), 0)
+    start = max(0, min(cur_i - 2, len(steps) - 4)) if len(steps) > 4 else 0
+    return steps[start:start + 4], steps[:start] + steps[start + 4:]
+
+
 @login_required
 def subject_detail(request, subject_id):
     subject = get_object_or_404(
@@ -214,7 +257,8 @@ def subject_detail(request, subject_id):
         or (AA.head_level(user) and perm("SUBJECT_CLOSE")))
     bucket_key, bucket_label = BUCKET_OF.get(subject.status, ("active", subject.get_status_display()))
     events = _timeline(request, subject)
-    ctx = {
+    steps, steps_more = _status_steps(subject)
+    ctx = {"steps": steps, "steps_more": steps_more,
         "subject": subject, "holder": holder_label(subject), "bucket_label": bucket_label,
         "docs": _document_rows(subject, user), "events": events, "finished": finished,
         "referral_count": subject.referrals.count(),
