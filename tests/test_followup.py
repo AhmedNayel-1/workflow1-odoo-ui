@@ -492,3 +492,67 @@ class StatusbarTests(TestCase):
         c = client("hr_sec")
         for u in ("/followup/", "/followup/subjects/", "/followup/subjects/new/", "/followup/referrals/", "/followup/reports/"):
             self.assertIn("lite-ui", c.get(u).content.decode(), u)
+
+
+class StatusChangeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+        set_modules("hr_sec", "followup")
+        set_modules("chairman", "followup")
+
+    def subj(self):
+        s = Subject.objects.order_by("id").first()
+        s.referrals.all().delete()
+        Subject.objects.filter(id=s.id).update(current_owner=User.objects.get(username="hr_sec"), status="NEW")
+        s.refresh_from_db()
+        return s
+
+    def test_owner_changes_status_writes_history_and_timeline(self):
+        from subjects.models import SubjectStatusHistory
+        s = self.subj()
+        c = client("hr_sec")
+        r = c.post(f"/followup/subjects/{s.id}/status/", {"status": "IN_PROGRESS"})
+        self.assertEqual(r.status_code, 302)
+        s.refresh_from_db()
+        self.assertEqual(s.status, "IN_PROGRESS")
+        h = SubjectStatusHistory.objects.filter(subject=s).latest("changed_at")
+        self.assertEqual((h.from_status, h.to_status, h.changed_by.username), ("NEW", "IN_PROGRESS", "hr_sec"))
+        html = c.get(f"/followup/subjects/{s.id}/").content.decode()
+        self.assertIn("تغيير الحالة", html)
+        self.assertIn("من جديد إلى قيد التنفيذ", html)
+
+    def test_close_reopen_and_special_flows_not_allowed(self):
+        s = self.subj()
+        c = client("hr_sec")
+        for bad in ("CLOSED", "REOPENED", "SUSPENDED", "AWAITING_COMMITTEE", "DECISION_ISSUED", "NEW", "XX"):
+            c.post(f"/followup/subjects/{s.id}/status/", {"status": bad})
+            s.refresh_from_db()
+            self.assertEqual(s.status, "NEW", bad)
+
+    def test_non_actor_cannot_change(self):
+        s = self.subj()
+        r = client("chairman").post(f"/followup/subjects/{s.id}/status/", {"status": "IN_PROGRESS"})
+        s.refresh_from_db()
+        self.assertEqual(s.status, "NEW")
+
+    def test_terminal_blocked_with_open_referral_step(self):
+        from followup.views import _status_options
+        s = self.subj()
+        ref = Referral.objects.create(subject=s, referred_by=s.current_owner, purpose=Referral.Purpose.FOR_EXECUTION, confidentiality=s.confidentiality, priority=s.priority)
+        if ref is None:
+            self.skipTest("no execution purpose")
+        ReferralRecipient.objects.create(referral=ref, target_user=User.objects.get(username="chairman"), is_active_step=True, status="PENDING")
+        opts = {o["code"]: o["blocked"] for o in _status_options(s.current_owner, s)}
+        self.assertTrue(opts["COMPLETED"])
+        self.assertFalse(opts["IN_PROGRESS"])
+        client("hr_sec").post(f"/followup/subjects/{s.id}/status/", {"status": "COMPLETED"})
+        s.refresh_from_db()
+        self.assertEqual(s.status, "NEW")
+
+    def test_finished_has_no_options(self):
+        from followup.views import _status_options
+        s = self.subj()
+        Subject.objects.filter(id=s.id).update(status="COMPLETED")
+        s.refresh_from_db()
+        self.assertEqual(_status_options(s.current_owner, s), [])
