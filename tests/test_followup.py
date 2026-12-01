@@ -262,3 +262,67 @@ class HoverAndFormTests(TestCase):
         for cls in ("nf-cp", "nf-sheet", "nf-statusbar", "nf-title", "nf-book", "nf-tabs", "nf-sec-h"):
             self.assertIn(cls, html)
         self.assertIn("ox_select.js", html)
+
+
+class ReferOnCreateTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo_data", verbosity=0)
+
+    def form_data(self, user, **extra):
+        u = User.objects.get(username=user)
+        d = {"title": "إنشاء وإحالة", "transaction_type_id": TransactionType.objects.filter(is_active=True).first().id,
+             "priority_id": PriorityLevel.objects.filter(is_active=True).first().id,
+             "sector_id": u.employee.current_unit.sector_id, "org_unit_id": u.employee.current_unit_id}
+        d.update(extra)
+        return d
+
+    def pick_target(self, user):
+        from subjects.views import _routing_scope
+        from core.models import ConfidentialityLevel
+        u = User.objects.get(username=user)
+        lo = ConfidentialityLevel.objects.filter(is_active=True, overrides_hierarchy=False).order_by("rank").first()
+        users, units, _r = _routing_scope(u, u.employee.current_unit.sector, lo)
+        return sorted(users)[0] if users else None
+
+    def test_form_shows_referral_section_with_tree(self):
+        set_modules("hr_sec", "followup")
+        html = client("hr_sec").get("/followup/subjects/new/").content.decode()
+        self.assertIn("3. الإحالة", html)
+
+    def test_create_and_refer_in_one_step(self):
+        set_modules("hr_sec", "followup")
+        tid = self.pick_target("hr_sec")
+        self.assertIsNotNone(tid, "لا يوجد هدف توجيه لسلمى")
+        c = client("hr_sec")
+        r = c.post("/followup/subjects/new/", self.form_data("hr_sec", route_user_ids=[tid], route_purpose="FOR_STUDY", route_notes="للدراسة"))
+        self.assertEqual(r.status_code, 302)
+        s = Subject.objects.get(title="إنشاء وإحالة")
+        ref = Referral.objects.get(subject=s)
+        self.assertEqual(ref.purpose, "FOR_STUDY")
+        self.assertEqual(ref.recipients.get().target_user_id, tid)
+        self.assertEqual(ref.notes, "للدراسة")
+
+    def test_no_target_means_no_referral(self):
+        set_modules("hr_sec", "followup")
+        client("hr_sec").post("/followup/subjects/new/", self.form_data("hr_sec"))
+        s = Subject.objects.get(title="إنشاء وإحالة")
+        self.assertFalse(Referral.objects.filter(subject=s).exists())
+
+    def test_target_outside_authority_rejected_but_subject_saved(self):
+        set_modules("hr_sec", "followup")
+        from subjects.views import _routing_scope
+        from core.models import ConfidentialityLevel
+        u = User.objects.get(username="hr_sec")
+        lo = ConfidentialityLevel.objects.filter(is_active=True, overrides_hierarchy=False).order_by("rank").first()
+        ok, _un, _r = _routing_scope(u, u.employee.current_unit.sector, lo)
+        outsider = User.objects.exclude(id__in=ok).exclude(id=u.id).first()
+        client("hr_sec").post("/followup/subjects/new/", self.form_data("hr_sec", route_user_ids=[outsider.id]))
+        s = Subject.objects.get(title="إنشاء وإحالة")
+        self.assertFalse(Referral.objects.filter(subject=s).exists())
+
+    def test_invalid_purpose_falls_back_to_execution(self):
+        set_modules("hr_sec", "followup")
+        tid = self.pick_target("hr_sec")
+        client("hr_sec").post("/followup/subjects/new/", self.form_data("hr_sec", route_user_ids=[tid], route_purpose="BOGUS"))
+        self.assertEqual(Referral.objects.get(subject__title="إنشاء وإحالة").purpose, "FOR_EXECUTION")
