@@ -726,3 +726,10 @@ def system_settings(request):
             "retention_policies": RetentionPolicy.objects.all(),
         },
     )
+
+
+@never_cache
+@login_required
+def admin_home(request):
+    """الرئيسية لتطبيق «الإدارة»: كل صفحات قائمة الإدارة في الاتصالات الإدارية كبلاطات."""
+    return render(request, "admin_app/home.html")
