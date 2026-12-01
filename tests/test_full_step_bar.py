@@ -149,10 +149,13 @@ class ResumeParity(TestCase):
     def test_holder_gm_sees_resume_in_both(self):
         self.assertEqual(self.has_resume(self.gm), (True, True))
 
-    def test_non_holder_sees_none_in_both(self):
+    def test_unrelated_user_sees_none_in_both(self):
+        self.assertEqual(self.has_resume(User.objects.get(username="penalties_sup")), (False, False))
+
+    def test_manager_above_holder_sees_resume_in_both(self):
         from subjects.models import Subject
         Subject.objects.filter(id=self.s.id).update(current_owner=self.other)
-        self.assertEqual(self.has_resume(self.gm), (False, False))
+        self.assertEqual(self.has_resume(self.gm), (True, True))
 
 
 class FollowupGrantMigration(TestCase):
