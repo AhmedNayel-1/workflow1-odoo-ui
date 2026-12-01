@@ -44,7 +44,7 @@
           <div class="nf-tabs" role="tablist"><button type="button" class="on" role="tab" data-nf-tab="desc">الوصف</button><button type="button" role="tab" data-nf-tab="files">المرفقات <small>(اختياري)</small></button></div>
           <div class="nf-pane" data-nf-pane="desc"><label class="nf-f nf-wide"><span>الوصف</span><textarea name="description" rows="3"></textarea></label></div>
           <div class="nf-pane" data-nf-pane="files" hidden>
-            <label class="nf-f nf-wide"><span class="fd-up-l">{% icon 'upload' 'sm' %} اختر الملفات للرفع:</span><input type="file" name="initial_attachment" multiple data-subject-files data-lite-thumbs></label>
+            <label class="nf-f nf-wide up-field"><span class="up-l">المرفقات</span><input type="file" name="initial_attachment" multiple data-subject-files data-lite-thumbs></label>
             <small class="nf-hint" data-subject-file-count>لم يتم اختيار ملفات</small>
             <label class="nf-f nf-wide"><span>تصنيف المرفق</span><select name="initial_doc_type_id">{% for d in compose_meta.doc_types %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
           </div>
