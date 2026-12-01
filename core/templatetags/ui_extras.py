@@ -210,7 +210,10 @@ def nav_app(context):
         return "full"
     m = getattr(request, "resolver_match", None)
     if m and m.app_name == "followup":
-        return "followup"
+        from core.modules import user_module_keys
+        if "followup" in user_module_keys(getattr(request, "user", None)):
+            return "followup"
+        return "full"
     if module_for_path(request.path) == "administration" or (m and m.view_name in _ADMIN_VIEWS):
         return "administration"
     return "full"
